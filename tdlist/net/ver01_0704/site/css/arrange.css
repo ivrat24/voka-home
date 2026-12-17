@@ -83,28 +83,9 @@
   padding: 0;
 }
 
-.arrange-piano .piano-key--white:not(.is-active):not(:active) {
-  background: linear-gradient(#dedfe6, #fffaf2 72%, #ece7dd);
-  border-bottom: 4px solid #c0bfc0;
-  color: #45495b;
-  min-height: 8rem;
-}
-
-.arrange-piano .piano-key--white.is-active,
-.arrange-piano .piano-key--white:active {
-  background: var(--accent-warm);
-  color: #362326;
-  min-height: 8rem;
-}
-
 .arrange-piano .piano-key-label {
   font-size: 0.69rem;
   opacity: 0.92;
-}
-
-.arrange-piano .piano-key--black.is-active,
-.arrange-piano .piano-key--black:active {
-  background: linear-gradient(#101624, #855363);
 }
 
 .arrange-stream { margin-top: calc(1rem + var(--work-gap)); }

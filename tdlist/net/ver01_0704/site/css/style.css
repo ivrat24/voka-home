@@ -900,39 +900,56 @@ button, input, textarea, select { font-family: inherit; }
   font: inherit;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    transform 0.1s ease,
-    background 0.12s ease,
-    box-shadow 0.12s ease,
-    border-color 0.12s ease;
+  transition: transform 110ms ease-out, border-color 240ms ease-out;
+}
+
+/* Fade a separate tint so each key keeps its gradient and physical depth. */
+.piano-key::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--key-tint);
+  opacity: 0;
+  transition: opacity 260ms cubic-bezier(.25, .65, .4, 1);
+}
+
+.piano-key.is-active {
+  transform: translateY(1.5px);
+  transition-duration: 40ms;
+}
+
+.piano-key.is-active::before {
+  opacity: 1;
+  transition: opacity 35ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piano-key.is-active { transform: none; }
 }
 
 .piano-key--white {
+  --key-tint: linear-gradient(#f7c9b152, #ffb987a8 64%, #f59b79db);
   position: relative;
   z-index: 1;
-  min-height: 9rem;
+  min-height: 8rem;
   border-radius: 0 0 10px 10px;
-  background:
-    linear-gradient(180deg, rgba(238, 243, 250, 0.2) 0%, rgba(241, 148, 138, 0.08) 100%);
+  background: linear-gradient(#dedfe6, #fffaf2 72%, #ece7dd);
   border: 1px solid rgba(241, 148, 138, 0.16);
+  border-bottom: 4px solid #c0bfc0;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     inset 0 -2px 0 rgba(8, 12, 20, 0.12);
-  color: color-mix(in srgb, var(--text-muted) 85%, var(--accent));
+  color: #45495b;
 }
 
-.piano-key--white.is-active,
-.piano-key--white:active {
-  transform: translateY(2px);
-  background:
-    linear-gradient(180deg, rgba(241, 148, 138, 0.28) 0%, rgba(224, 122, 110, 0.14) 100%);
-  border-color: rgba(241, 148, 138, 0.32);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 0 12px rgba(241, 148, 138, 0.18);
+.piano-key--white.is-active {
+  border-color: #de977d;
 }
 
 .piano-key--black {
+  --key-tint: linear-gradient(#f1948a0a, #d7808380 68%, #ffa684aa);
   position: absolute;
   top: 0;
   z-index: 2;
@@ -948,17 +965,6 @@ button, input, textarea, select { font-family: inherit; }
     0 4px 10px rgba(0, 0, 0, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: transparent;
-}
-
-.piano-key--black.is-active,
-.piano-key--black:active {
-  transform: translateY(2px);
-  background:
-    linear-gradient(180deg, rgba(52, 62, 88, 0.95) 0%, rgba(21, 29, 43, 0.98) 100%);
-  border-color: rgba(196, 181, 253, 0.22);
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.22),
-    0 0 10px rgba(196, 181, 253, 0.14);
 }
 
 .piano-key-label {
@@ -981,20 +987,6 @@ button, input, textarea, select { font-family: inherit; }
   background: color-mix(in srgb, var(--accent) 6%, rgba(255, 255, 255, 0.55));
 }
 
-[data-theme="light"] .piano-key--white {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 242, 250, 0.92) 100%);
-  border-color: var(--border-box-soft);
-  color: var(--text-muted);
-}
-
-[data-theme="light"] .piano-key--white.is-active,
-[data-theme="light"] .piano-key--white:active {
-  background:
-    linear-gradient(180deg, rgba(241, 148, 138, 0.22) 0%, rgba(255, 255, 255, 0.94) 100%);
-  border-color: color-mix(in srgb, var(--accent) 45%, #f1948a);
-}
-
 [data-theme="light"] .piano-key--black {
   background:
     linear-gradient(180deg, rgba(90, 111, 136, 0.88) 0%, rgba(21, 32, 51, 0.92) 100%);
@@ -1010,10 +1002,6 @@ button, input, textarea, select { font-family: inherit; }
     grid-template-columns: repeat(var(--white-count, 22), minmax(2rem, 1fr));
   }
 
-  .piano-key--white {
-    min-height: 7.5rem;
-  }
-
   .piano-key-label {
     font-size: 0.5rem;
   }
@@ -1022,10 +1010,6 @@ button, input, textarea, select { font-family: inherit; }
 @media (pointer: coarse) {
   .piano-whites {
     grid-template-columns: repeat(var(--white-count, 22), minmax(2.15rem, 1fr));
-  }
-
-  .piano-key--white {
-    min-height: 8rem;
   }
 }
 

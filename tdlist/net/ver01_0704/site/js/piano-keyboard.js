@@ -86,20 +86,35 @@ export function initArrangeInstruments() {
       btn.append(span);
     }
     (black ? blacks : whites).append(btn);
-    // Native button activation via Enter, Space or assistive technology.
-    btn.addEventListener("click", (event) => {
-      if (event.detail === 0) playPiano(key.freq);
-    });
   }
-  bindPointerInteraction(keys);
+  bindKeyInteraction(keys);
 }
 
-function bindPointerInteraction(root) {
+function bindKeyInteraction(root) {
   const active = new Map();
+  const attacks = new Map();
+
+  function fadeIfReleased(key) {
+    if (!attacks.has(key) && ![...active.values()].includes(key)) {
+      key.classList.remove("is-active");
+    }
+  }
+
+  function strike(key) {
+    // Keep even a quick tap visible for a few frames. Never delay the sound.
+    key.classList.add("is-active");
+    clearTimeout(attacks.get(key));
+    attacks.set(key, setTimeout(() => {
+      attacks.delete(key);
+      fadeIfReleased(key);
+    }, 65));
+    playPiano(Number(key.dataset.value));
+  }
+
   function release(event) {
     const key = active.get(event.pointerId);
     active.delete(event.pointerId);
-    if (key && ![...active.values()].includes(key)) key.classList.remove("is-active");
+    if (key) fadeIfReleased(key);
   }
 
   function move(event) {
@@ -109,10 +124,14 @@ function bindPointerInteraction(root) {
     release(event);
     if (!key || !root.contains(key)) return;
     active.set(event.pointerId, key);
-    key.classList.add("is-active");
-    playPiano(Number(key.dataset.value));
+    strike(key);
   }
 
+  // Native Enter, Space and assistive activation have no pointerdown.
+  root.addEventListener("click", (event) => {
+    const key = event.target.closest(".piano-key");
+    if (event.detail === 0 && key) strike(key);
+  });
   root.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
