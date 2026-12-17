@@ -1,10 +1,10 @@
 {
   "meta": {
     "title": "Alstr（Call Sign ☘ VLinv）",
-    "subtitle": "课程 · 智能体试验 · 虚拟编曲 · 鼠の事件簿",
+    "subtitle": "课程 · 智能体 · 编曲 · 事件簿",
     "author": "Alstr（Call Sign ☘ VLinv）",
     "callSign": "（Call Sign ☘ VLinv）",
-    "version": "0.12.0",
+    "version": "1.01.0",
     "build": "ver01_0704",
     "language": "zh-CN",
     "created": "2026-07-04"
@@ -37,25 +37,21 @@
     },
     {
       "id": "agent-lab",
-      "label": "智能体试验",
+      "label": "智能体",
       "icon": "🤖",
       "contentType": "agent",
       "planned": true
     },
     {
       "id": "virtual-arrange",
-      "label": "虚拟编曲",
+      "label": "编曲",
       "icon": "🎼",
       "contentType": "voice",
-      "description": [
-        "术曲编辑初稿：上传与管理 Cevio AI 相关术曲工程的编辑初稿。",
-        "虚拟编曲工具：调用自建的虚拟编曲 AI 工具，完成试音与编配实验。"
-      ],
-      "planned": true
+      "description": "钢琴键盘、音频和曲谱。"
     },
     {
       "id": "mouse-diary",
-      "label": "鼠の事件簿",
+      "label": "事件簿",
       "icon": "🐭",
       "contentType": "markdown",
       "contentDir": "content/mouse-diary",
@@ -72,10 +68,9 @@
   "navigation": [
     { "id": "home", "label": "首页" },
     { "id": "course", "label": "课程" },
-    { "id": "agent-lab", "label": "智能体试验" },
-    { "id": "virtual-arrange", "label": "虚拟编曲" },
-    { "id": "mouse-diary", "label": "鼠の事件簿" },
-    { "id": "sync", "label": "同步", "href": "#sync" }
+    { "id": "agent-lab", "label": "智能体" },
+    { "id": "virtual-arrange", "label": "编曲" },
+    { "id": "mouse-diary", "label": "事件簿" }
   ],
   "github": {
     "pagesBranch": "main",

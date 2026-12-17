@@ -50,7 +50,7 @@ export function renderNotePageHtml(note) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="${escapeHtml(note.description || note.title)}">
-  <title>${safeTitle} · 课程笔记 · 鼠窝</title>
+  <title>${safeTitle} · 课程 · 鼠窝</title>
   <link rel="icon" href="${sitePrefix}static/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="${sitePrefix}static/icons/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="${sitePrefix}static/icons/favicon.png">
@@ -65,14 +65,14 @@ export function renderNotePageHtml(note) {
     <nav class="nav" aria-label="主导航">
       <a class="nav-brand" href="${sitePrefix}index.html">
         <span class="nav-brand-text"><span class="local-only">Alstr<span class="call-sign">（Call Sign ☘ VLinv）</span></span><span class="published-only">鼠窝</span></span>
-        <span class="nav-version">v0.12.0</span>
+        <span class="nav-version">v1.01.0</span>
       </a>
       <ul class="nav-links" id="nav-links">
         <li><a href="${sitePrefix}index.html">首页</a></li>
         <li><a href="${pagesPrefix}course.html" class="is-active">课程</a></li>
-        <li><a href="${pagesPrefix}agent-lab.html">智能体试验</a></li>
-        <li><a href="${pagesPrefix}virtual-arrange.html">虚拟编曲</a></li>
-        <li><a href="${pagesPrefix}mouse-diary.html">鼠の事件簿</a></li>
+        <li><a href="${pagesPrefix}agent-lab.html">智能体</a></li>
+        <li><a href="${pagesPrefix}virtual-arrange.html">编曲</a></li>
+        <li><a href="${pagesPrefix}mouse-diary.html">事件簿</a></li>
       </ul>
       <div class="nav-actions">
         <button class="btn-icon btn-icon--trail is-active" id="cursor-trail-toggle" type="button" aria-label="关闭红叶李拖尾效果" aria-pressed="true" title="红叶李拖尾：开">✿</button>
@@ -106,7 +106,7 @@ export function renderNotePageHtml(note) {
     </div>
   </main>
   <footer class="site-footer">
-    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v0.12.0</span><span class="published-only">© 2026 鼠窝 · v0.12.0</span></p>
+    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v1.01.0</span><span class="published-only">© 2026 鼠窝 · v1.01.0</span></p>
   </footer>
   <script src="${sitePrefix}js/boot.js" data-page="course-note"></script>
 </body>

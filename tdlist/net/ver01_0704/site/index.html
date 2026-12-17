@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="鼠窝个人主页 — 课程、智能体试验、虚拟编曲与鼠の事件簿">
+  <meta name="description" content="鼠窝个人主页 — 课程、智能体、编曲与事件簿">
   <title>鼠窝 · 个人主页</title>
-    <link rel="icon" href="static/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="static/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="static/icons/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="static/icons/favicon.png">
   <link rel="stylesheet" href="css/style.css">
@@ -24,14 +24,14 @@
     <nav class="nav" aria-label="主导航">
       <a class="nav-brand" href="index.html">
         <span class="nav-brand-text"><span class="local-only">Alstr<span class="call-sign">（Call Sign ☘ VLinv）</span></span><span class="published-only">鼠窝</span></span>
-        <span class="nav-version">v0.12.0</span>
+        <span class="nav-version">v1.01.0</span>
       </a>
       <ul class="nav-links" id="nav-links">
         <li><a href="index.html" class="is-active">首页</a></li>
         <li><a href="pages/course.html">课程</a></li>
-        <li><a href="pages/agent-lab.html">智能体试验</a></li>
-        <li><a href="pages/virtual-arrange.html">虚拟编曲</a></li>
-        <li><a href="pages/mouse-diary.html">鼠の事件簿</a></li>
+        <li><a href="pages/agent-lab.html">智能体</a></li>
+        <li><a href="pages/virtual-arrange.html">编曲</a></li>
+        <li><a href="pages/mouse-diary.html">事件簿</a></li>
       </ul>
       <div class="nav-actions">
         <button class="btn-icon btn-icon--trail is-active" id="cursor-trail-toggle" type="button" aria-label="关闭红叶李拖尾效果" aria-pressed="true" title="红叶李拖尾：开">✿</button>
@@ -41,143 +41,100 @@
   </header>
 
   <main class="main-layout main-layout--home">
-    <section id="home" class="section hero">
-      <div class="hero-panel">
-        <div class="hero-intro-row">
-          <div class="hero-text-box hero-text-box--intro">
-            <p class="hero-badge home-soft-in">v0.12.0 · 持续建设中</p>
-            <h1 class="hero-title home-soft-in"><span class="local-only">Alstr<span class="call-sign call-sign--hero">（Call Sign ☘ VLinv）</span></span><span class="published-only">鼠窝</span></h1>
-            <p class="hero-desc local-only text-soft-glow home-soft-in">Growing~Glowing~</p>
-            <p class="hero-desc published-only hero-desc--wish home-soft-in">活得开心 注意休息</p>
+    <section id="home" class="home-intro" aria-labelledby="home-name">
+      <div class="home-identity">
+        <p class="home-date"><time id="home-today"></time></p>
+        <h1 id="home-name">
+          <span class="local-only">Alstr</span><span class="published-only">鼠窝</span>
+          <svg class="home-stars" viewBox="0 0 54 52" aria-hidden="true" fill="currentColor">
+            <path d="M22 4c2 14 4 17 17 19-13 2-15 5-17 19-2-14-4-17-17-19 13-2 15-5 17-19Z"/>
+            <path d="M43 0c1 7 2 9 9 10-7 1-8 3-9 10-1-7-2-9-9-10 7-1 8-3 9-10Z" opacity=".82"/>
+            <circle cx="42" cy="40" r="2.7"/>
+          </svg>
+        </h1>
+        <p class="home-wish published-only">活得开心　注意休息</p>
+        <p class="home-wish local-only">Growing~Glowing~</p>
+      </div>
+      <div class="home-player" role="group" aria-label="音乐">
+        <button class="home-play" type="button" id="hero-play" aria-label="播放音乐">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <path class="play-symbol" d="M7 4.6Q7 3.2 8.3 4L20 11q1.5 1 0 2L8.3 20Q7 20.8 7 19.4Z"/>
+            <path class="pause-symbol" d="M6 5h4v14H6zM14 5h4v14h-4z"/>
+          </svg>
+        </button>
+        <div class="home-track">
+          <div class="home-track-title">
+            <strong id="hero-now-track">音乐</strong>
+            <span id="hero-now-time">0:00 / 0:00</span>
           </div>
-          <div class="hero-side-column">
-            <div class="hero-side-module hero-side-module--events" id="hero-mood-board">
-              <span class="hero-text-box-label">事件板 · 心情贴</span>
-              <div class="hero-mood-body" id="hero-mood-body">
-                <p class="hero-side-placeholder">加载中…</p>
-              </div>
-            </div>
-            <div class="hero-side-module hero-side-module--music" aria-live="polite">
-              <span class="hero-text-box-label">音乐</span>
-              <p class="hero-now-status" id="hero-now-status">待机 · 未播放</p>
-              <p class="hero-now-track" id="hero-now-track">未连接歌单</p>
-              <p class="hero-now-time" id="hero-now-time">0:00 / 0:00</p>
-              <div class="hero-now-progress-bar" aria-hidden="true">
-                <div class="hero-now-progress-fill" id="hero-now-progress-fill"></div>
-              </div>
-            </div>
-          </div>
+          <div class="hero-now-progress-bar" aria-hidden="true"><div id="hero-now-progress-fill"></div></div>
         </div>
-        <div class="hero-actions home-soft-in">
-          <a class="btn btn-ghost" href="pages/course.html"><img class="flower-icon" src="static/icons/flower-course.svg" alt="" aria-hidden="true">课程</a>
-          <a class="btn btn-ghost" href="pages/agent-lab.html"><img class="flower-icon" src="static/icons/flower-agent.svg" alt="" aria-hidden="true">智能体试验</a>
-          <a class="btn btn-ghost" href="pages/virtual-arrange.html"><img class="flower-icon" src="static/icons/flower-arrange.svg" alt="" aria-hidden="true">虚拟编曲</a>
-          <a class="btn btn-ghost" href="pages/mouse-diary.html"><img class="flower-icon" src="static/icons/flower-world.svg" alt="" aria-hidden="true">鼠の事件簿</a>
-        </div>
+        <button type="button" class="home-next" id="hero-next" aria-label="下一首">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5 5v14l11-7zM17 5h2v14h-2z"/></svg>
+        </button>
       </div>
     </section>
 
-    <section id="home-updates-section" class="section home-updates-section">
-      <div class="section-head home-updates-head">
-        <div>
-          <h2 class="home-section-title">更新公告</h2>
-          <p class="section-lead">站点最新动态，来自鼠の事件簿</p>
+    <nav class="home-links" aria-label="栏目入口">
+      <a id="course" class="home-link home-link--blue" href="pages/course.html">
+        <img src="static/icons/flower-course.svg" alt="" width="40" height="40">
+        <span>课程</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 18 6M6 6h12v12"/></svg>
+      </a>
+      <a id="agent-lab" class="home-link home-link--lilac" href="pages/agent-lab.html">
+        <img src="static/icons/flower-agent.svg" alt="" width="40" height="40">
+        <span>智能体</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 18 6M6 6h12v12"/></svg>
+      </a>
+      <a id="virtual-arrange" class="home-link home-link--gold" href="pages/virtual-arrange.html">
+        <img src="static/icons/flower-arrange.svg" alt="" width="40" height="40">
+        <span>编曲</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 18 6M6 6h12v12"/></svg>
+      </a>
+      <a id="mouse-diary" class="home-link home-link--peach" href="pages/mouse-diary.html">
+        <img src="static/icons/flower-world.svg" alt="" width="40" height="40">
+        <span>事件簿</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 18 6M6 6h12v12"/></svg>
+      </a>
+    </nav>
+
+    <div class="home-news">
+      <section id="home-updates-section" class="home-panel">
+        <div class="home-panel-head">
+          <h2>
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h5l10-4v15l-10-4H4q-2 0-2-2v-3q0-2 2-2Zm5 0v7m-4 0 2 6h4l-2-6m13-5v3"/></svg>
+            更新公告
+          </h2>
+          <div class="home-updates-nav">
+            <button type="button" class="home-updates-arrow" data-carousel="prev" aria-label="上一条">‹</button>
+            <div class="home-updates-dots" id="home-updates-dots" role="group" aria-label="公告切换"></div>
+            <button type="button" class="home-updates-arrow" data-carousel="next" aria-label="下一条">›</button>
+          </div>
         </div>
-        <div class="home-updates-nav" aria-hidden="false">
-          <button type="button" class="btn-icon home-updates-arrow" data-carousel="prev" aria-label="上一条">‹</button>
-          <div class="home-updates-dots" id="home-updates-dots" role="tablist" aria-label="公告切换"></div>
-          <button type="button" class="btn-icon home-updates-arrow" data-carousel="next" aria-label="下一条">›</button>
-        </div>
-      </div>
-      <div class="home-updates-carousel" id="home-updates-carousel">
         <div class="home-updates-track" id="home-updates-track">
-          <article class="home-update-slide is-active home-update-slide--empty" data-index="0">
-            <div class="home-update-slide__inner">
-              <header class="home-update-slide__head">
-                <span class="home-update-badge">更新</span>
-              </header>
-              <h3 class="home-update-slide__title">加载公告中…</h3>
-              <p class="home-update-slide__preview">正在读取最新与置顶公告。</p>
-            </div>
-          </article>
+          <p class="muted">正在读取公告…</p>
         </div>
-      </div>
-      <p class="home-updates-foot muted local-only">
-        <a href="pages/mouse-diary.html">在事件簿中管理公告 →</a>
-      </p>
-    </section>
+      </section>
 
-    <section id="zones" class="section zones-section">
-      <div class="section-head">
-        <h2 class="home-section-title">功能分区</h2>
-      </div>
-
-      <div class="zone-grid">
-        <article id="course" class="zone-card zone-card--course">
-          <a class="zone-card-hit" href="pages/course.html" aria-label="进入课程"></a>
-          <div class="zone-icon" aria-hidden="true"><img class="flower-icon" src="static/icons/flower-course.svg" alt=""></div>
-          <div class="zone-body">
-            <h3>课程笔记</h3>
-            <p class="local-only">课程笔记与资料归档。</p>
-            <p class="published-only">Nya~，好好学习，天天向上~</p>
-            <a class="zone-link" href="pages/course.html">进入课程 →</a>
-          </div>
-        </article>
-
-        <article id="agent-lab" class="zone-card zone-card--agents">
-          <a class="zone-card-hit" href="pages/agent-lab.html" aria-label="进入智能体试验"></a>
-          <div class="zone-icon" aria-hidden="true"><img class="flower-icon" src="static/icons/flower-agent.svg" alt=""></div>
-          <div class="zone-body">
-            <h3>智能体试验</h3>
-            <p class="local-only">AI agent 的一些研究与小成品。</p>
-            <p class="published-only">解锁后看看试验品喵~</p>
-            <ul class="zone-list local-only">
-              <li><span class="zone-status zone-status--active">进行中</span> 最新更新情报</li>
-              <li><span class="zone-status zone-status--planned">规划中</span> 模块展示</li>
-            </ul>
-            <a class="zone-link" href="pages/agent-lab.html">进入试验区 →</a>
-          </div>
-        </article>
-
-        <article id="virtual-arrange" class="zone-card zone-card--arrange">
-          <a class="zone-card-hit" href="pages/virtual-arrange.html" aria-label="进入虚拟编曲"></a>
-          <div class="zone-icon" aria-hidden="true"><img class="flower-icon" src="static/icons/flower-arrange.svg" alt=""></div>
-          <div class="zone-body">
-            <h3>虚拟编曲</h3>
-            <p class="local-only">术曲初稿与编曲小工具试验区。</p>
-            <p class="published-only">可以来玩乐器喵~</p>
-            <ul class="zone-list local-only">
-              <li><span class="zone-status zone-status--active">进行中</span> 术曲初稿上传入口</li>
-              <li><span class="zone-status zone-status--planned">规划中</span> Cevio AI 工程版本管理</li>
-              <li><span class="zone-status zone-status--planned">规划中</span> 虚拟编曲 AI 工具集成面板</li>
-            </ul>
-            <a class="zone-link" href="pages/virtual-arrange.html">进入虚拟编曲 →</a>
-          </div>
-        </article>
-
-        <article id="mouse-diary" class="zone-card zone-card--diary">
-          <a class="zone-card-hit" href="pages/mouse-diary.html" aria-label="进入鼠の事件簿"></a>
-          <div class="zone-icon" aria-hidden="true"><img class="flower-icon" src="static/icons/flower-world.svg" alt=""></div>
-          <div class="zone-body">
-            <h3>鼠の事件簿</h3>
-            <p class="local-only">随手备忘、计划与公告的记录本。</p>
-            <p class="published-only">工作重地，暂不对外开放喵~</p>
-            <ul class="zone-list local-only">
-              <li><span class="zone-tag">备忘</span> 待办与跟进记录</li>
-              <li><span class="zone-tag">计划</span> 未来更新预告</li>
-              <li><span class="zone-tag">公告</span> 首页滑动展示</li>
-            </ul>
-            <a class="zone-link local-only" href="pages/mouse-diary.html">打开事件簿 →</a>
-          </div>
-        </article>
-      </div>
-    </section>
+      <section class="home-panel home-mood" id="hero-mood-board">
+        <div class="home-panel-head">
+          <h2>
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4z"/><path d="M8 9v1m8-1v1m-6 3q2 2 4 0"/></svg>
+            心情贴
+          </h2>
+          <a class="home-diary-link" href="pages/mouse-diary.html#mood">事件簿 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div id="hero-mood-body">
+          <p class="muted">正在读取心情贴…</p>
+        </div>
+      </section>
+    </div>
 
     <section id="sync" class="section sync-section local-only">
       <div class="sync-panel">
         <div>
           <h2>GitHub 同步</h2>
-          <p class="section-lead">根据本地建设状况自动构建笔记与功能模块，推送到 GitHub 并更新读者端站点。</p>
+          <p class="section-lead">构建网站并将更新推送到 GitHub。</p>
         </div>
         <button class="btn btn-primary" id="open-sync-btn" type="button">打开同步窗口</button>
       </div>
@@ -185,7 +142,7 @@
   </main>
 
   <footer class="site-footer">
-    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v0.12.0 · tdlist/net/ver01_0704</span><span class="published-only">© 2026 鼠窝 · v0.12.0</span></p>
+    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v1.01.0</span><span class="published-only">© 2026 鼠窝 · v1.01.0</span></p>
   </footer>
 
   <dialog id="home-update-dialog" class="home-update-dialog diary-detail-dialog">

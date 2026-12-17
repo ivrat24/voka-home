@@ -7,6 +7,14 @@ tdlist/net/ver01_0704/.venv-rl-course/
 tdlist/net/ver01_0704/site/js/live2d-inline.js
 tdlist/net/ver01_0704/site/js/site-offline.bundle.js
 
+# Pages 发布整个 site 目录。事件簿仅跟踪公开说明、公告及导出的公开数据。
+/tdlist/net/ver01_0704/site/content/mouse-diary/*
+!/tdlist/net/ver01_0704/site/content/mouse-diary/.gitkeep
+!/tdlist/net/ver01_0704/site/content/mouse-diary/welcome.md
+!/tdlist/net/ver01_0704/site/content/mouse-diary/announcements.json
+!/tdlist/net/ver01_0704/site/content/mouse-diary/mood-board.json
+!/tdlist/net/ver01_0704/site/content/mouse-diary/更新公告/
+
 # 系统与编辑器
 .DS_Store
 Thumbs.db

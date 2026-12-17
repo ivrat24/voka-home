@@ -16,15 +16,22 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 NOTE_DIR = SITE / "note_content"
 DIARY_DIR = SITE / "content" / "mouse-diary"
+ARRANGE_DIR = SITE / "content" / "virtual-arrange"
+ARRANGE_LOCK = threading.Lock()
+ARRANGE_AUDIO = {".mp3", ".m4a", ".wav", ".ogg", ".flac"}
+ARRANGE_SCORES = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
+MAX_POST_BYTES = 50 * 1024 * 1024
 DIARY_CATEGORIES = {"备忘", "闲聊", "碎碎念", "更新计划", "更新公告", "心情贴", "待办"}
 PLAN_CATEGORY = "更新计划"
 TODO_CATEGORY = "待办"
@@ -479,6 +486,83 @@ def new_diary_filename(title: str) -> str:
     return f"{stamp}-{slugify_name(title)}.md"
 
 
+def read_arrange_posts() -> list[dict]:
+    path = ARRANGE_DIR / "posts.json"
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("posts"), list):
+        raise ValueError("作品清单格式错误，请先检查 posts.json")
+    return data["posts"]
+
+
+def write_arrange_posts(posts: list[dict]) -> None:
+    # Readers should see only a complete manifest, even during an upload.
+    path = ARRANGE_DIR / "posts.json"
+    pending = path.with_suffix(".tmp")
+    pending.write_text(json.dumps({"posts": posts}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    pending.replace(path)
+
+
+def create_arrange_post(data: dict) -> dict:
+    if not isinstance(data, dict):
+        raise ValueError("作品格式错误")
+    title, content = data.get("title"), data.get("content", "")
+    if not isinstance(title, str) or not title.strip() or len(title) > 100:
+        raise ValueError("请填写 100 字以内的标题")
+    if not isinstance(content, str) or len(content) > 5000:
+        raise ValueError("创作笔记不能超过 5000 字")
+    audio, scores = data.get("audio"), data.get("scores", [])
+    if not isinstance(scores, list) or not (audio or scores):
+        raise ValueError("请添加音频或曲谱")
+
+    post_id = uuid4().hex
+    folder = ARRANGE_DIR / post_id
+    files: dict[str, bytes] = {}
+    total = 0
+
+    def attachment(item: dict, key: str, extensions: set[str]) -> dict:
+        nonlocal total
+        if not isinstance(item, dict) or not isinstance(item.get("base64"), str):
+            raise ValueError("无法读取附件")
+        name = str(item.get("name", "")).replace("\\", "/").split("/")[-1]
+        ext = Path(name).suffix.lower()
+        if ext not in extensions:
+            raise ValueError("不支持的附件格式")
+        try:
+            raw = base64.b64decode(item["base64"], validate=True)
+        except (ValueError, binascii.Error):
+            raise ValueError("附件数据不完整") from None
+        total += len(raw)
+        if not raw or total > MAX_POST_BYTES:
+            raise ValueError("附件不能为空，合计不超过 50 MB")
+        filename = key + ext
+        files[filename] = raw
+        return {"name": name, "file": f"{post_id}/{filename}"}
+
+    post = {
+        "id": post_id,
+        "title": title.strip(),
+        "content": content.strip(),
+        "createdAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "audio": attachment(audio, "audio", ARRANGE_AUDIO) if audio else None,
+        "scores": [attachment(item, f"score-{i}", ARRANGE_SCORES) for i, item in enumerate(scores, 1)],
+    }
+    with ARRANGE_LOCK:
+        posts = read_arrange_posts()
+        folder.mkdir(parents=True)
+        try:
+            for filename, raw in files.items():
+                (folder / filename).write_bytes(raw)
+            write_arrange_posts([post, *posts])
+        except OSError:
+            for filename in files:
+                (folder / filename).unlink(missing_ok=True)
+            folder.rmdir()
+            raise
+    return post
+
+
 class VokaHandler(BaseHTTPRequestHandler):
     server_version = "VokaDev/1.0"
 
@@ -499,6 +583,11 @@ class VokaHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
 
+        if path == "/api/arrange/posts":
+            try:
+                return self._json(200, {"posts": read_arrange_posts()})
+            except (OSError, ValueError):
+                return self._json(500, {"error": "无法读取作品清单"})
         if path == "/api/notes/health":
             return self._json(200, {"ok": True, "mode": "server"})
         if path == "/api/diary/health":
@@ -533,6 +622,19 @@ class VokaHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
+        if path == "/api/arrange/posts":
+            if not self._local_arrange_request():
+                return self._json(403, {"error": "请从本地站点发布作品"})
+            try:
+                if int(self.headers.get("Content-Length", 0)) > MAX_POST_BYTES * 4 // 3 + 1024 * 1024:
+                    return self._json(413, {"error": "附件合计不能超过 50 MB"})
+                post = create_arrange_post(self._read_json())
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            except OSError:
+                return self._json(500, {"error": "保存作品失败，请检查目录权限与可用空间"})
+            return self._json(201, {"post": post})
+
         data = self._read_json()
 
         if path == "/sync":
@@ -773,7 +875,36 @@ class VokaHandler(BaseHTTPRequestHandler):
 
         return self.send_error(404)
 
+    def _local_arrange_request(self) -> bool:
+        host = self.headers.get("Host", "")
+        return (
+            host in {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
+            and self.headers.get("Origin", f"http://{host}") == f"http://{host}"
+        )
+
     def do_DELETE(self):
+        post_route = re.fullmatch(r"/api/arrange/posts/([0-9a-f]{32})", urlparse(self.path).path)
+        if post_route:
+            if not self._local_arrange_request():
+                return self._json(403, {"error": "请从本地站点管理作品"})
+            post_id = post_route[1]
+            try:
+                with ARRANGE_LOCK:
+                    posts = read_arrange_posts()
+                    remaining = [post for post in posts if post.get("id") != post_id]
+                    if len(remaining) == len(posts):
+                        return self._json(404, {"error": "作品不存在"})
+                    write_arrange_posts(remaining)
+                    folder = ARRANGE_DIR / post_id
+                    if folder.is_dir() and folder.resolve().parent == ARRANGE_DIR.resolve():
+                        for item in folder.iterdir():
+                            if re.fullmatch(r"(audio|score-\d+)", item.stem) and item.suffix in ARRANGE_AUDIO | ARRANGE_SCORES:
+                                item.unlink()
+                        folder.rmdir()
+            except (OSError, ValueError):
+                return self._json(500, {"error": "删除未完成，请刷新并检查作品目录"})
+            return self._json(200, {"ok": True})
+
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
         qs = parse_qs(parsed.query)

@@ -41,6 +41,7 @@ async function fetchPublishedMoodRaw() {
   const base = getSiteBaseUrl();
   try {
     const data = await fetchJson(`${base}${PUBLISHED_MOOD_URL}`, "diaryMoodBoard");
+    if (data?.mood === null) return null;
     const mood = data?.mood ?? data;
     if (mood && typeof mood === "object" && mood.content) return mood;
   } catch {
@@ -279,7 +280,7 @@ export async function exportEditorAnnouncementsToReader() {
   // 优先用浏览器里你自己写的公告；没有再回退到本地文件里的公告
   const announcements = localAnnouncements.length ? localAnnouncements : mergedAnnouncements;
   if (!announcements.length) {
-    throw new Error("未找到你写的更新公告。请先在「鼠の事件簿 → 更新公告」确认能看到内容。");
+    throw new Error("未找到你写的更新公告。请先在「事件簿 → 更新公告」确认能看到内容。");
   }
 
   try {
@@ -359,6 +360,11 @@ export async function listAnnouncements() {
 }
 
 export async function listMoods() {
+  if (isPublishedSite()) {
+    const mood = await fetchPublishedMoodRaw();
+    return mood ? [mood] : [];
+  }
+
   const all = await fetchAllMemosRaw();
   return sortMoods(all.filter((m) => m.category === MOOD_CATEGORY));
 }

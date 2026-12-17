@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="课程笔记 — 鼠窝">
-  <title>课程笔记 · 鼠窝</title>
-    <link rel="icon" href="../static/icons/favicon.svg" type="image/svg+xml">
+  <meta name="description" content="课程 — 鼠窝">
+  <title>课程 · 鼠窝</title>
+  <link rel="icon" href="../static/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../static/icons/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="../static/icons/favicon.png">
   <link rel="stylesheet" href="../css/style.css">
@@ -24,14 +24,14 @@
     <nav class="nav" aria-label="主导航">
       <a class="nav-brand" href="../index.html">
         <span class="nav-brand-text"><span class="local-only">Alstr<span class="call-sign">（Call Sign ☘ VLinv）</span></span><span class="published-only">鼠窝</span></span>
-        <span class="nav-version">v0.12.0</span>
+        <span class="nav-version">v1.01.0</span>
       </a>
       <ul class="nav-links" id="nav-links">
         <li><a href="../index.html">首页</a></li>
         <li><a href="course.html" class="is-active">课程</a></li>
-        <li><a href="agent-lab.html">智能体试验</a></li>
-        <li><a href="virtual-arrange.html">虚拟编曲</a></li>
-        <li><a href="mouse-diary.html">鼠の事件簿</a></li>
+        <li><a href="agent-lab.html">智能体</a></li>
+        <li><a href="virtual-arrange.html">编曲</a></li>
+        <li><a href="mouse-diary.html">事件簿</a></li>
       </ul>
       <div class="nav-actions">
         <button class="btn-icon btn-icon--trail is-active" id="cursor-trail-toggle" type="button" aria-label="关闭红叶李拖尾效果" aria-pressed="true" title="红叶李拖尾：开">✿</button>
@@ -44,24 +44,22 @@
     <nav class="breadcrumb" aria-label="面包屑">
       <a href="../index.html">首页</a>
       <span aria-hidden="true">/</span>
-      <span>课程笔记</span>
+      <span>课程</span>
     </nav>
 
     <header class="module-header module-header--course notes-library-hero">
       <span class="module-icon" aria-hidden="true"><img class="flower-icon flower-icon--lg" src="../static/icons/flower-course.svg" alt=""></span>
       <div>
-        <p class="notes-library-kicker published-only">笔记库</p>
-        <h1>课程笔记</h1>
-        <p class="local-only">Quartz 风格笔记区：双击本站点 HTML 即可本地编辑；发布到 GitHub 后访客只读。</p>
-        <p class="published-only notes-library-lead">囔囔囔囔囔囔囔~</p>
+        <h1>课程</h1>
+        <p id="course-summary" class="notes-library-lead">讲义、实验笔记与课程资料</p>
       </div>
     </header>
 
     <section id="note-editor" class="module-section note-editor-section local-only">
       <div class="section-head note-editor-section-head">
         <div>
-          <h2>新建笔记文件夹 / 文档</h2>
-          <p class="section-lead muted">Obsidian 风格 Markdown 编辑：分栏预览、Frontmatter、保存至 <code>note_content/</code>。</p>
+          <h2>Markdown 工作区</h2>
+          <p class="section-lead muted">新建或编辑课程笔记，实时预览排版。</p>
         </div>
         <button type="button" class="btn btn-primary" id="note-editor-open-btn" aria-expanded="false">打开笔记工作区</button>
       </div>
@@ -70,39 +68,26 @@
 
     <section class="module-section notes-library-section">
       <div class="notes-library-section-head">
-        <div>
-          <h2>课程合集</h2>
-          <p class="published-only notes-library-hint muted">选择一门课程，查看其中的讲义与实验笔记。</p>
-          <p class="local-only section-lead muted">课程文件夹对应 <code>note_content/</code> 下的目录。</p>
-        </div>
+        <h2>课程目录</h2>
+        <label class="course-search">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg>
+          <input type="search" id="course-search" aria-label="搜索课程、笔记、附件" placeholder="搜索课程、笔记、附件" autocomplete="off">
+        </label>
       </div>
       <div id="course-note-index" class="note-index notes-library-shell">
         <p class="muted">加载中…</p>
       </div>
     </section>
 
-    <section class="module-section local-only">
-      <h2>工作流</h2>
-      <div class="content-card">
-        <ol class="module-list module-list--ordered">
-          <li><strong>双击</strong> <code>site/index.html</code> 打开站点（需先运行 <code>python sync/build-all.py</code>）</li>
-          <li>进入「课程」→「打开笔记工作区」→ 连接 <code>site/note_content</code> 文件夹</li>
-          <li>新建 / 编辑笔记，<kbd>Ctrl+S</kbd> 保存到本地文件夹</li>
-          <li>保存后运行 <code>python sync/build-all.py</code> 更新索引，再上传 GitHub</li>
-        </ol>
-        <ul class="module-list">
-          <li><span class="zone-status zone-status--active">已启用</span> 双击 HTML 本地编辑 + 保存</li>
-          <li><span class="zone-status zone-status--active">已启用</span> 线上只读 + PDF 下载</li>
-          <li><span class="zone-status zone-status--active">已启用</span> Quartz 风格 frontmatter + 静态页生成</li>
-          <li><span class="zone-status zone-status--planned">规划中</span> 标签筛选与全文检索</li>
-          <li><span class="zone-status zone-status--planned">规划中</span> 知识图谱视图</li>
-        </ul>
-      </div>
-    </section>
+    <details class="course-help local-only">
+      <summary>如何保存和发布笔记？</summary>
+      <p>通过本地服务打开时，按 <kbd>Ctrl</kbd> + <kbd>S</kbd> 保存。双击 HTML 打开时，请先在工作区连接 <code>site/note_content</code> 文件夹。</p>
+      <p>发布前请在 <code>ver01_0704</code> 下运行 <code>python sync/build-all.py</code> 重建索引，或使用首页的 GitHub 同步功能。</p>
+    </details>
   </main>
 
   <footer class="site-footer">
-    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v0.12.0</span><span class="published-only">© 2026 鼠窝 · v0.12.0</span></p>
+    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v1.01.0</span><span class="published-only">© 2026 鼠窝 · v1.01.0</span></p>
   </footer>
 
   <script src="../js/boot.js" data-page="course"></script>

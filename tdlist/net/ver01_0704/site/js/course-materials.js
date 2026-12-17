@@ -51,7 +51,7 @@ function bindMaterialsCollapse() {
 function updateMaterialsSummary(count) {
   const summary = document.getElementById("course-materials-summary");
   if (summary) {
-    summary.textContent = count ? `共 ${count} 个文件 · 点击展开` : "暂无文件 · 点击展开上传";
+    summary.textContent = count ? `共 ${count} 个文件` : "暂无附件";
   }
 }
 

@@ -1,9 +1,7 @@
 import { escapeHtml } from "./layout.js";
 import {
-  buildFrontmatter,
   defaultNoteContent,
   parseFrontmatter,
-  slugFromPath,
   titleFromSlug,
 } from "./markdown.js";
 import {
@@ -39,7 +37,9 @@ let state = {
   content: "",
   dirty: false,
   saving: false,
-  preview: true,
+  savedContent: "",
+  mode: "split",
+  loading: false,
   status: "",
 };
 
@@ -47,8 +47,9 @@ let rootEl = null;
 let sourceEl = null;
 let previewEl = null;
 let statusEl = null;
-let bound = false;
-let previewRaf = null;
+let listeners;
+let previewTimer;
+const narrowScreen = window.matchMedia("(max-width: 900px)");
 /** @type {Map<string, string>} */
 let courseTitles = new Map();
 
@@ -66,14 +67,15 @@ function getFileDisplayTitle(file) {
   return file.title || titleFromSlug(file.slug || file.path.replace(/\.md$/i, ""));
 }
 
-function syncCurrentTreeFileTitle() {
+function syncCurrentTreeFileTitle(title) {
   if (!state.currentPath || !rootEl) return;
-  const title = displayTitleFromContent(state.content, state.currentPath);
   const file = state.tree.files?.find((item) => item.path === state.currentPath);
+  if (file?.title === title) return;
   if (file) file.title = title;
   rootEl.querySelectorAll("button.note-editor-tree-file[data-note-path]").forEach((btn) => {
     if (btn.getAttribute("data-note-path") === state.currentPath) {
-      btn.textContent = `📄 ${title}`;
+      btn.textContent = title;
+      btn.title = title;
     }
   });
 }
@@ -107,7 +109,7 @@ export async function initNoteEditor(options = {}) {
   if (!nextRoot) return;
 
   // SPA 换页会替换 <main>，旧按钮监听失效；仅当仍是同一 DOM 节点时跳过重建
-  if (bound && rootEl === nextRoot && nextRoot.dataset.vokaEditor === "1") {
+  if (rootEl === nextRoot && nextRoot.dataset.vokaEditor === "1") {
     const editSlug = getEditSlugFromLocation();
     if (editSlug) {
       setEditorOpen(true);
@@ -117,13 +119,18 @@ export async function initNoteEditor(options = {}) {
     return;
   }
 
+  listeners?.abort();
+  listeners = new AbortController();
+  clearTimeout(previewTimer);
   rootEl = nextRoot;
-  bound = true;
   rootEl.dataset.vokaEditor = "1";
   state.open = false;
-  state.currentPath = null;
-  state.content = "";
-  state.dirty = false;
+  // Keep an unsaved draft in memory when SPA navigation replaces the course page.
+  if (!state.dirty && !state.saving) {
+    state.currentPath = null;
+    state.content = state.savedContent = "";
+    state.mode = narrowScreen.matches ? "edit" : "split";
+  }
 
   rootEl.innerHTML = `
     <div class="note-editor-offline-banner" id="note-editor-offline-banner" hidden>
@@ -134,12 +141,12 @@ export async function initNoteEditor(options = {}) {
       <button type="button" class="btn btn-primary btn-sm" id="note-editor-connect-fs-banner">连接 note_content 文件夹</button>
     </div>
     <div class="note-editor-shell">
-      <aside class="note-editor-sidebar" aria-label="笔记文件树">
+      <aside class="note-editor-sidebar" id="note-editor-sidebar" aria-label="笔记文件树">
         <div class="note-editor-sidebar-head">
           <span class="note-editor-sidebar-title">笔记库</span>
           <div class="note-editor-sidebar-actions">
-            <button type="button" class="btn-icon note-editor-icon-btn" id="note-editor-new-folder" title="新建文件夹">📁+</button>
-            <button type="button" class="btn-icon note-editor-icon-btn" id="note-editor-new-file" title="新建文档">📄+</button>
+            <button type="button" class="editor-tool" id="note-editor-new-folder" title="新建文件夹">＋ 文件夹</button>
+            <button type="button" class="editor-tool" id="note-editor-new-file" title="新建文档">＋ 笔记</button>
           </div>
         </div>
         <div class="note-editor-tree" id="note-editor-tree"></div>
@@ -152,49 +159,67 @@ export async function initNoteEditor(options = {}) {
       <div class="note-editor-main">
         <header class="note-editor-toolbar">
           <div class="note-editor-toolbar-left">
-            <span class="note-editor-doc-path" id="note-editor-doc-path">未打开文档</span>
-            <span class="note-editor-dirty" id="note-editor-dirty" hidden>●</span>
+            <button type="button" class="editor-tool editor-library-toggle" id="note-editor-library" aria-controls="note-editor-sidebar" aria-expanded="true" title="收起笔记库">
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg>
+            </button>
+            <span class="note-editor-doc-path" id="note-editor-doc-path">未打开笔记</span>
+            <span class="note-editor-dirty" id="note-editor-dirty" role="status"></span>
           </div>
-          <div class="note-editor-toolbar-actions note-editor-md-tools">
-            <button type="button" class="btn btn-ghost btn-sm" id="note-editor-rename" title="重命名文档">重命名</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="note-editor-move" title="移动文档">移动</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="note-editor-delete" title="删除文档">删除</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="note-editor-toggle-preview">仅源码</button>
-            <div class="note-editor-dropdown" data-dropdown="heading">
-              <button type="button" class="btn btn-ghost btn-sm note-editor-dropdown-toggle" aria-expanded="false">标题 ▾</button>
+          <div class="note-editor-toolbar-actions">
+            <div class="editor-modes" role="group" aria-label="视图">
+              <button type="button" class="editor-tool" data-mode="edit">编辑</button>
+              <button type="button" class="editor-tool" data-mode="split">分屏</button>
+              <button type="button" class="editor-tool" data-mode="preview" id="note-editor-toggle-preview">预览</button>
+            </div>
+            <div class="note-editor-dropdown" data-dropdown="file">
+              <button type="button" class="editor-tool note-editor-dropdown-toggle" aria-expanded="false" aria-label="文档操作" title="文档操作">•••</button>
               <div class="note-editor-dropdown-panel" hidden>
-                <button type="button" data-heading="1">标题 1 <span class="muted">#</span></button>
-                <button type="button" data-heading="2">标题 2 <span class="muted">##</span></button>
-                <button type="button" data-heading="3">标题 3 <span class="muted">###</span></button>
-                <button type="button" data-heading="4">标题 4 <span class="muted">####</span></button>
-                <button type="button" data-heading="5">标题 5 <span class="muted">#####</span></button>
+                <button type="button" id="note-editor-rename">重命名</button>
+                <button type="button" id="note-editor-move">移动到文件夹</button>
+                <button type="button" id="note-editor-delete">删除笔记</button>
               </div>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="note-editor-md-bold" title="粗体"><strong>B</strong></button>
-            <button type="button" class="btn btn-ghost btn-sm" id="note-editor-md-list" title="无序列表 (- )">• 列表</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="note-editor-md-math" title="插入公式块">∑ 公式</button>
-            <div class="note-editor-dropdown" data-dropdown="fence">
-              <button type="button" class="btn btn-ghost btn-sm note-editor-dropdown-toggle" aria-expanded="false">块 ▾</button>
-              <div class="note-editor-dropdown-panel" hidden>
-                <button type="button" data-fence="math">公式块 <span class="muted">$$</span></button>
-                <button type="button" data-fence="">代码块 <span class="muted">···</span></button>
-              </div>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" id="note-editor-save">保存</button>
+            <button type="button" class="btn btn-primary btn-sm" id="note-editor-save" title="保存 (Ctrl / ⌘ + S)">保存</button>
           </div>
         </header>
-        <div class="note-editor-panes ${state.preview ? "is-split" : "is-source-only"}">
+        <div class="note-editor-md-tools" role="group" aria-label="Markdown 格式">
+            <div class="note-editor-dropdown" data-dropdown="heading">
+              <button type="button" class="editor-tool note-editor-dropdown-toggle" aria-expanded="false">标题 ▾</button>
+              <div class="note-editor-dropdown-panel" hidden>
+                <button type="button" data-heading="0">正文</button>
+                ${[1, 2, 3, 4, 5, 6].map((level) => `<button type="button" data-heading="${level}">标题 ${level} <span class="muted">${"#".repeat(level)}</span></button>`).join("")}
+              </div>
+            </div>
+            ${formatButton("bold", "<strong>B</strong>", "加粗", "B")}
+            ${formatButton("italic", "<em>I</em>", "斜体", "I")}
+            ${formatButton("inline-code", "&lt;/&gt;", "行内代码", "`")}
+            ${formatButton("link", "链接", "插入链接", "K")}
+            ${formatButton("list", "• 列表", "无序列表", "Shift + 8")}
+            ${formatButton("ordered", "1. 编号", "有序列表", "Shift + 7")}
+            ${formatButton("quote", "引用", "引用段落")}
+            ${formatButton("code", "代码块", "插入代码块")}
+            ${formatButton("math", "∑ 公式", "插入公式块")}
+            ${formatButton("table", "表格", "插入表格")}
+        </div>
+        <div class="note-editor-panes">
           <div class="note-editor-source-wrap">
-            <textarea class="note-editor-source" id="note-editor-source" spellcheck="false" placeholder="在此撰写 Markdown…"></textarea>
+            <div class="note-editor-preview-label">Markdown</div>
+            <textarea class="note-editor-source" id="note-editor-source" aria-label="Markdown 源码" spellcheck="false" placeholder="在此撰写 Markdown…"></textarea>
           </div>
-          <div class="note-editor-preview-wrap">
+          <div class="note-editor-preview-wrap" tabindex="0" role="region" aria-label="笔记预览">
             <div class="note-editor-preview-label">实时预览</div>
             <div class="note-editor-preview content-body" id="note-editor-preview"></div>
           </div>
         </div>
+        <div class="note-editor-empty">
+          <strong>打开一篇笔记</strong>
+          <p>从笔记库中选择，或新建一篇 Markdown 笔记。</p>
+          <button type="button" class="btn btn-ghost btn-sm" id="note-editor-create">＋ 新建笔记</button>
+        </div>
         <footer class="note-editor-statusbar">
-          <span id="note-editor-status">就绪</span>
-          <span class="note-editor-hint muted">Ctrl+S 保存 · Tab/Shift+Tab 列表缩进 · 右侧实时预览</span>
+          <span id="note-editor-status" role="status">就绪</span>
+          <span id="note-editor-position"></span>
+          <span id="note-editor-count" title="正文中的非空白字符，包含 Markdown 标记"></span>
         </footer>
       </div>
     </div>
@@ -204,11 +229,21 @@ export async function initNoteEditor(options = {}) {
   previewEl = rootEl.querySelector("#note-editor-preview");
   statusEl = rootEl.querySelector("#note-editor-status");
 
+  sourceEl.value = state.content;
+  updateDocPath();
+  updateDirtyIndicator();
+  setMode(state.mode);
+  setLibraryOpen(!state.currentPath || !narrowScreen.matches);
   bindMarkdownToolbar();
   bindEditorEvents();
+  if (state.currentPath) {
+    setEditorOpen(true);
+    if (state.dirty) setStatus("已恢复未保存的修改");
+  }
   await refreshStorageInfo();
   await refreshTree();
 
+  if (rootEl !== nextRoot) return;
   const editSlug = getEditSlugFromLocation();
   if (editSlug) {
     setEditorOpen(true);
@@ -238,52 +273,100 @@ async function openNoteFromSlug(slug) {
 function bindEditorEvents() {
   document.getElementById("note-editor-open-btn")?.addEventListener("click", () => {
     setEditorOpen(!state.open);
+  }, { signal: listeners.signal });
+
+  rootEl.querySelector("#note-editor-save").addEventListener("click", saveCurrent);
+  rootEl.querySelector("#note-editor-library").addEventListener("click", () => {
+    setLibraryOpen(rootEl.querySelector("#note-editor-sidebar").hidden);
   });
-
-  rootEl.querySelector("#note-editor-save")?.addEventListener("click", () => void saveCurrent());
-  rootEl.querySelector("#note-editor-toggle-preview")?.addEventListener("click", togglePreview);
-  rootEl.querySelector("#note-editor-new-folder")?.addEventListener("click", () => void promptNewFolder());
-  rootEl.querySelector("#note-editor-new-file")?.addEventListener("click", () => void promptNewFile());
-  rootEl.querySelector("#note-editor-rename")?.addEventListener("click", () => void promptRenameCurrent());
-  rootEl.querySelector("#note-editor-move")?.addEventListener("click", () => void promptMoveCurrent());
-  rootEl.querySelector("#note-editor-delete")?.addEventListener("click", () => void promptDeleteCurrent());
-  rootEl.querySelector("#note-editor-connect-fs")?.addEventListener("click", () => void connectFolder());
-  rootEl.querySelector("#note-editor-connect-fs-banner")?.addEventListener("click", () => void connectFolder());
-  rootEl.querySelector("#note-editor-connect-site")?.addEventListener("click", () => void connectSiteFolder());
-
-  sourceEl?.addEventListener("input", () => {
-    const scrollSnapshot = captureSourceScrollSnapshot();
-    state.content = sourceEl.value;
-    state.dirty = true;
-    updateDirtyIndicator();
-    updateDocPath();
-    syncCurrentTreeFileTitle();
-    schedulePreview();
-    stabilizeSourceScroll(scrollSnapshot);
+  rootEl.querySelectorAll("[data-mode]").forEach((button) => {
+    button.addEventListener("click", () => setMode(button.dataset.mode));
   });
+  rootEl.querySelector("#note-editor-new-folder").addEventListener("click", promptNewFolder);
+  rootEl.querySelector("#note-editor-new-file").addEventListener("click", promptNewFile);
+  rootEl.querySelector("#note-editor-create").addEventListener("click", promptNewFile);
+  rootEl.querySelector("#note-editor-rename").addEventListener("click", promptRenameCurrent);
+  rootEl.querySelector("#note-editor-move").addEventListener("click", promptMoveCurrent);
+  rootEl.querySelector("#note-editor-delete").addEventListener("click", promptDeleteCurrent);
+  rootEl.querySelector("#note-editor-connect-fs").addEventListener("click", connectFolder);
+  rootEl.querySelector("#note-editor-connect-fs-banner").addEventListener("click", connectFolder);
+  rootEl.querySelector("#note-editor-connect-site").addEventListener("click", connectSiteFolder);
+  narrowScreen.addEventListener("change", () => {
+    setLibraryOpen(!narrowScreen.matches || !state.currentPath);
+  }, { signal: listeners.signal });
 
-  sourceEl?.addEventListener("keydown", (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+  sourceEl.addEventListener("input", onSourceInput);
+  sourceEl.addEventListener("selectionchange", updatePosition);
+  sourceEl.addEventListener("keyup", updatePosition);
+  sourceEl.addEventListener("click", updatePosition);
+  rootEl.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Escape") {
+      rootEl.querySelector(".is-open .note-editor-dropdown-toggle")?.focus();
+      closeAllDropdowns();
+      return;
+    }
+    if (event.altKey) return;
+    const mod = event.ctrlKey || event.metaKey;
+    if (mod && event.key.toLowerCase() === "s" && !event.shiftKey) {
       event.preventDefault();
       void saveCurrent();
       return;
     }
-    if (event.key === "Tab") {
-      event.preventDefault();
-      handleListTab(event.shiftKey);
+    if (event.target !== sourceEl) return;
+    if (mod) {
+      const command = event.shiftKey
+        ? { Digit7: "ordered", Digit8: "list" }[event.code]
+        : { b: "bold", i: "italic", k: "link", "`": "inline-code" }[event.key.toLowerCase()];
+      if (command) {
+        event.preventDefault();
+        applyFormat(command);
+      }
       return;
     }
-    if (event.key === "Enter" && !event.shiftKey) {
-      if (handleListEnter(event)) return;
-    }
+    if (event.key === "Tab") handleListTab(event);
+    if (event.key === "Enter" && !event.shiftKey) handleListEnter(event);
   });
 
   window.addEventListener("beforeunload", (event) => {
-    if (state.dirty) {
+    if (state.dirty || state.saving) {
       event.preventDefault();
       event.returnValue = "";
     }
+  }, { signal: listeners.signal });
+}
+
+function onSourceInput() {
+  state.content = sourceEl.value;
+  state.dirty = state.content !== state.savedContent;
+  updateDirtyIndicator();
+  updateDocPath();
+  schedulePreview();
+  if (!state.saving && state.status !== "Ctrl / ⌘ + S 保存") setStatus("Ctrl / ⌘ + S 保存");
+}
+
+function setLibraryOpen(open) {
+  const toggle = rootEl.querySelector("#note-editor-library");
+  rootEl.querySelector("#note-editor-sidebar").hidden = !open;
+  rootEl.querySelector(".note-editor-shell").classList.toggle("library-hidden", !open);
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.title = open ? "收起笔记库" : "展开笔记库";
+  toggle.setAttribute("aria-label", toggle.title);
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  rootEl.querySelectorAll("button[data-mode]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
   });
+  const panes = rootEl.querySelector(".note-editor-panes");
+  panes.classList.toggle("is-split", mode === "split");
+  panes.classList.toggle("is-source-only", mode === "edit");
+  rootEl.querySelector(".note-editor-source-wrap").hidden = mode === "preview";
+  rootEl.querySelector(".note-editor-md-tools").hidden = mode === "preview" || !state.currentPath;
+  rootEl.querySelector("#note-editor-position").hidden = mode === "preview";
+  if (mode !== "edit") schedulePreview(true);
+  if (state.open && state.currentPath && mode !== "preview") sourceEl.focus({ preventScroll: true });
 }
 
 function setEditorOpen(open) {
@@ -295,8 +378,10 @@ function setEditorOpen(open) {
   document.querySelector(".note-editor-section")?.classList.toggle("is-workspace-open", open);
   if (open) {
     void refreshOfflineBanner();
-    schedulePreview();
-    sourceEl?.focus();
+    schedulePreview(true);
+    if (state.currentPath && state.mode !== "preview") sourceEl.focus({ preventScroll: true });
+  } else {
+    closeAllDropdowns();
   }
 }
 
@@ -390,7 +475,7 @@ function renderTree() {
   const { folders, files } = state.tree;
   if (!folders.length && !files.length) {
     container.innerHTML = `
-      <p class="muted note-editor-tree-empty">暂无笔记，点击 📄+ 新建</p>
+      <p class="muted note-editor-tree-empty">暂无笔记</p>
       <div class="note-editor-tree-root-drop note-editor-tree-drop" data-drop-folder="">拖到此处移至根目录</div>
     `;
     bindTreeDragDrop(container);
@@ -458,7 +543,7 @@ function renderTreeFolder(folder, depth) {
   const displayName = courseTitles.get(folder) || folder.split("/").pop();
   return `
     <div class="note-editor-tree-item note-editor-tree-item--folder note-editor-tree-drop" data-drop-folder="${escapeHtml(folder)}" style="--depth:${depth}">
-      <span class="note-editor-tree-folder">📁 ${escapeHtml(displayName)}</span>
+      <span class="note-editor-tree-folder" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>
       <div class="note-editor-tree-item-actions">
         <button type="button" class="note-editor-tree-action note-editor-tree-action--rename" data-rename-folder="${escapeHtml(folder)}" title="重命名">✎</button>
         <button type="button" class="note-editor-tree-action" data-delete-folder="${escapeHtml(folder)}" title="删除文件夹">×</button>
@@ -471,8 +556,8 @@ function renderTreeFile(file, depth) {
   const active = state.currentPath === file.path ? " is-active" : "";
   return `
     <div class="note-editor-tree-item note-editor-tree-item--file" data-drag-path="${escapeHtml(file.path)}" draggable="true" style="--depth:${depth}">
-      <button type="button" class="note-editor-tree-file${active}" data-note-path="${escapeHtml(file.path)}">
-        📄 ${escapeHtml(getFileDisplayTitle(file))}
+      <button type="button" class="note-editor-tree-file${active}" data-note-path="${escapeHtml(file.path)}" title="${escapeHtml(getFileDisplayTitle(file))}">
+        ${escapeHtml(getFileDisplayTitle(file))}
       </button>
       <div class="note-editor-tree-item-actions">
         <button type="button" class="note-editor-tree-action note-editor-tree-action--rename" data-rename-file="${escapeHtml(file.path)}" title="重命名">✎</button>
@@ -514,7 +599,7 @@ function bindTreeDragDrop(container) {
     target.addEventListener("drop", (event) => {
       event.preventDefault();
       target.classList.remove("is-drop-target");
-      const from = event.dataTransfer?.getData("text/plain") || draggingPath;
+      const from = draggingPath;
       const folder = target.getAttribute("data-drop-folder") ?? "";
       if (from) void dragMoveFile(from, folder);
     });
@@ -522,6 +607,7 @@ function bindTreeDragDrop(container) {
 }
 
 async function dragMoveFile(from, toFolder) {
+  if (!canMutateFile(from)) return;
   if (!(await ensureWritableStorage())) return;
   const currentFolder = from.includes("/") ? from.split("/").slice(0, -1).join("/") : "";
   if (currentFolder === toFolder) return;
@@ -532,7 +618,6 @@ async function dragMoveFile(from, toFolder) {
     const result = await moveNoteFile(from, toFolder);
     if (state.currentPath === from) {
       state.currentPath = result.path;
-      state.dirty = false;
       updateDocPath();
       updateDirtyIndicator();
     }
@@ -545,64 +630,46 @@ async function dragMoveFile(from, toFolder) {
 }
 
 async function openNote(path) {
-  if (state.dirty && !window.confirm("当前文档未保存，是否放弃更改？")) {
+  if (state.saving || state.loading) return;
+  if (state.currentPath === path) {
+    if (narrowScreen.matches) setLibraryOpen(false);
     return;
   }
+  if (state.dirty && !window.confirm("当前文档未保存，是否放弃更改？")) return;
+
+  state.loading = true;
+  updateDirtyIndicator();
   try {
     const data = await readNoteFile(path);
-    state.currentPath = data.path;
-    state.content = data.content;
-    state.dirty = false;
-    if (sourceEl) sourceEl.value = state.content;
-    if (sourceEl) sourceEl.scrollTop = 0;
-    updateDocPath();
-    updateDirtyIndicator();
-    renderPreview();
-    if (state.tree.files?.length) {
-      const file = state.tree.files.find((item) => item.path === data.path);
-      if (file) file.title = displayTitleFromContent(state.content, data.path);
+    if (state.dirty && state.currentPath) {
+      const previous = state.tree.files.find((file) => file.path === state.currentPath);
+      if (previous) previous.title = displayTitleFromContent(state.savedContent, previous.path);
     }
+    state.currentPath = data.path;
+    sourceEl.value = data.content;
+    state.content = state.savedContent = sourceEl.value;
+    state.dirty = false;
+    sourceEl.setSelectionRange(0, 0);
+    sourceEl.scrollTop = getPreviewScrollEl().scrollTop = 0;
+    updateDocPath();
     renderTree();
-    setStatus(`已打开 ${data.path}`);
+    if (narrowScreen.matches) setLibraryOpen(false);
+    updateDirtyIndicator();
+    setMode(state.mode);
+    setStatus("Ctrl / ⌘ + S 保存");
   } catch (error) {
     setStatus(error.message, true);
+  } finally {
+    state.loading = false;
+    updateDirtyIndicator();
   }
 }
 
-function schedulePreview() {
-  if (previewRaf) cancelAnimationFrame(previewRaf);
-  previewRaf = requestAnimationFrame(() => {
-    previewRaf = null;
-    renderPreview();
-  });
-}
-
-function captureSourceScrollSnapshot() {
-  if (!sourceEl) return null;
-  const max = Math.max(0, sourceEl.scrollHeight - sourceEl.clientHeight);
-  return {
-    top: sourceEl.scrollTop,
-    atBottom: max <= 0 || sourceEl.scrollTop >= max - 8,
-  };
-}
-
-function stabilizeSourceScroll(snapshot) {
-  if (!sourceEl || !snapshot) return;
-  const apply = () => {
-    const max = Math.max(0, sourceEl.scrollHeight - sourceEl.clientHeight);
-    if (snapshot.atBottom) {
-      sourceEl.scrollTop = max;
-      return;
-    }
-    if (sourceEl.scrollTop + 4 < snapshot.top) {
-      sourceEl.scrollTop = Math.min(snapshot.top, max);
-    }
-  };
-  apply();
-  requestAnimationFrame(() => {
-    apply();
-    requestAnimationFrame(apply);
-  });
+function schedulePreview(immediate = false) {
+  clearTimeout(previewTimer);
+  if (!state.open || !state.currentPath || state.mode === "edit") return;
+  if (immediate) renderPreview();
+  else previewTimer = setTimeout(renderPreview, 120);
 }
 
 function getPreviewScrollEl() {
@@ -610,7 +677,7 @@ function getPreviewScrollEl() {
 }
 
 function renderPreview() {
-  if (!previewEl) return;
+  if (!previewEl || !state.open || !state.currentPath || state.mode === "edit") return;
   const previewWrap = getPreviewScrollEl();
   const savedScrollTop = previewWrap?.scrollTop ?? 0;
   const { body } = parseFrontmatter(state.content);
@@ -629,56 +696,87 @@ function renderPreview() {
 
 function updateDocPath() {
   const el = rootEl.querySelector("#note-editor-doc-path");
-  if (!el) return;
-  if (!state.currentPath) {
-    el.textContent = "未打开文档";
-    return;
-  }
-  const { meta } = parseFrontmatter(state.content || "");
-  const displayTitle = meta.title ? String(meta.title).trim() : "";
-  el.textContent = displayTitle ? `${displayTitle} · ${state.currentPath}` : state.currentPath;
+  const title = state.currentPath ? displayTitleFromContent(state.content, state.currentPath) : "未打开笔记";
+  if (el.textContent !== title) el.textContent = title;
+  if (state.currentPath) syncCurrentTreeFileTitle(title);
+  el.title = state.currentPath || "";
+}
+
+function updatePosition() {
+  if (!state.currentPath) return;
+  const pos = sourceEl.selectionDirection === "backward" ? sourceEl.selectionStart : sourceEl.selectionEnd;
+  const text = state.content.slice(0, pos);
+  const row = text.split("\n").length;
+  const col = Array.from(text.slice(text.lastIndexOf("\n") + 1)).length + 1;
+  rootEl.querySelector("#note-editor-position").textContent = `第 ${row} 行 · 第 ${col} 列`;
 }
 
 function updateDirtyIndicator() {
+  const hasFile = Boolean(state.currentPath);
   const el = rootEl.querySelector("#note-editor-dirty");
-  if (el) el.hidden = !state.dirty;
-}
-
-function togglePreview() {
-  state.preview = !state.preview;
-  const panes = rootEl.querySelector(".note-editor-panes");
-  panes?.classList.toggle("is-split", state.preview);
-  panes?.classList.toggle("is-source-only", !state.preview);
-  rootEl.querySelector("#note-editor-toggle-preview").textContent = state.preview ? "仅源码" : "分栏预览";
-  if (state.preview) schedulePreview();
+  rootEl.dataset.unsaved = String(state.dirty || state.saving);
+  const status = state.loading ? "打开中…" : !hasFile ? "" : state.saving ? "保存中…" : state.dirty ? "未保存" : "已保存";
+  if (el.textContent !== status) el.textContent = status;
+  sourceEl.readOnly = !hasFile || state.loading;
+  rootEl.querySelector("#note-editor-save").disabled = !state.dirty || state.saving || sourceEl.readOnly;
+  rootEl.querySelector(".note-editor-toolbar-actions").hidden = !hasFile;
+  rootEl.querySelector(".note-editor-panes").hidden = !hasFile;
+  rootEl.querySelector(".note-editor-empty").hidden = hasFile;
+  rootEl.querySelector(".note-editor-md-tools").hidden = !hasFile || state.mode === "preview";
+  rootEl.querySelector("#note-editor-position").hidden = !hasFile || state.mode === "preview";
+  const count = rootEl.querySelector("#note-editor-count");
+  count.hidden = !hasFile;
+  if (!hasFile) return;
+  const { body } = parseFrontmatter(state.content);
+  count.textContent = `${Array.from(body.replace(/\s/g, "")).length.toLocaleString()} 字符`;
+  updatePosition();
 }
 
 async function saveCurrent() {
-  if (!state.currentPath || state.saving) return;
-  if (!(await ensureWritableStorage())) {
-    setStatus("未连接 note_content 文件夹，无法保存", true);
-    return;
-  }
+  if (!state.currentPath || state.saving || state.loading || !state.dirty) return;
+  // The user can keep writing while disk access and page generation finish.
+  const path = state.currentPath;
+  const content = state.content;
   state.saving = true;
+  updateDirtyIndicator();
   setStatus("保存中…");
   try {
-    await saveNoteFile(state.currentPath, state.content);
-    state.dirty = false;
-    updateDirtyIndicator();
+    if (!(await ensureWritableStorage())) {
+      setStatus("请连接 note_content 文件夹后保存", true);
+      setLibraryOpen(true);
+      return;
+    }
+    await saveNoteFile(path, content);
+    state.savedContent = content;
+    state.dirty = state.content !== content;
     await refreshTree();
-    const published = await publishSavedNote(state.currentPath, state.content);
+    const published = await publishSavedNote(path, content);
     if (published.published) {
       setStatusHtml(
-        `已保存 ${state.currentPath} · <a class="note-editor-status-link" href="${escapeHtml(published.pageHref)}" target="_blank" rel="noopener">查看笔记</a>`,
+        `已保存 · <a class="note-editor-status-link" href="${escapeHtml(published.pageHref)}" target="_blank" rel="noopener">查看笔记</a>`,
       );
     } else {
       setStatus(published.message);
     }
   } catch (error) {
-    setStatus(error.message, true);
+    setStatus(state.savedContent === content ? `笔记已保存，网页生成失败 · ${error.message}` : error.message, true);
   } finally {
     state.saving = false;
+    if (state.savedContent === content && state.dirty) setStatus("还有新修改，请再次保存");
+    updateDirtyIndicator();
   }
+}
+
+function canMutateFile(path) {
+  if (state.saving || state.loading) {
+    setStatus("请等待当前操作完成", true);
+    return false;
+  }
+  if (state.dirty && (state.currentPath === path || state.currentPath?.startsWith(`${path}/`))) {
+    setStatus("请先保存当前笔记，再更改文件或文件夹", true);
+    return false;
+  }
+  return true;
 }
 
 async function promptNewFolder() {
@@ -698,6 +796,7 @@ async function promptNewFolder() {
 }
 
 async function promptNewFile() {
+  if (state.saving || state.loading) return;
   if (!(await ensureWritableStorage())) {
     setStatus("请先连接 note_content 文件夹", true);
     return;
@@ -725,250 +824,155 @@ async function promptNewFile() {
   }
 }
 
-function bindMarkdownToolbar() {
-  rootEl.querySelector("#note-editor-md-bold")?.addEventListener("click", () => wrapSelection("**", "**"));
-  rootEl.querySelector("#note-editor-md-list")?.addEventListener("click", () => toggleBulletLine());
-  rootEl.querySelector("#note-editor-md-math")?.addEventListener("click", () => insertMathBlock());
+function formatButton(command, label, name, shortcut) {
+  const title = shortcut ? `${name} (Ctrl / ⌘ + ${shortcut})` : name;
+  return `<button type="button" class="editor-tool" id="note-editor-md-${command}"
+    data-format="${command}" title="${title}" aria-label="${name}">${label}</button>`;
+}
 
-  rootEl.querySelectorAll(".note-editor-dropdown-toggle").forEach((btn) => {
-    btn.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const dropdown = btn.closest(".note-editor-dropdown");
-      const panel = dropdown?.querySelector(".note-editor-dropdown-panel");
-      if (!panel) return;
+function bindMarkdownToolbar() {
+  rootEl.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const dropdown = button.closest(".note-editor-dropdown");
+    if (button.classList.contains("note-editor-dropdown-toggle")) {
+      const panel = dropdown.querySelector(".note-editor-dropdown-panel");
       const willOpen = panel.hidden;
       closeAllDropdowns();
       if (willOpen) {
         panel.hidden = false;
-        btn.setAttribute("aria-expanded", "true");
-        dropdown?.classList.add("is-open");
+        button.setAttribute("aria-expanded", "true");
+        dropdown.classList.add("is-open");
       }
-    });
-  });
-
-  rootEl.querySelectorAll("[data-heading]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      applyHeading(Number(btn.getAttribute("data-heading")));
-      closeAllDropdowns();
-    });
-  });
-
-  rootEl.querySelectorAll("[data-fence]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      insertFenceBlock(btn.getAttribute("data-fence") || "");
-      closeAllDropdowns();
-    });
-  });
-
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".note-editor-dropdown")) {
-      closeAllDropdowns();
+      return;
     }
+    if (dropdown) closeAllDropdowns();
+    if (button.dataset.heading) formatLines("heading", Number(button.dataset.heading));
+    if (button.dataset.format) applyFormat(button.dataset.format);
   });
+  const closeOutside = (event) => {
+    if (!event.target.closest(".note-editor-dropdown")) closeAllDropdowns();
+  };
+  document.addEventListener("click", closeOutside, { signal: listeners.signal });
+  document.addEventListener("focusin", closeOutside, { signal: listeners.signal });
 }
 
 function closeAllDropdowns() {
-  rootEl?.querySelectorAll(".note-editor-dropdown").forEach((dropdown) => {
+  rootEl.querySelectorAll(".note-editor-dropdown.is-open").forEach((dropdown) => {
     dropdown.classList.remove("is-open");
-    const panel = dropdown.querySelector(".note-editor-dropdown-panel");
-    if (panel) panel.hidden = true;
-    dropdown.querySelector(".note-editor-dropdown-toggle")?.setAttribute("aria-expanded", "false");
+    dropdown.querySelector(".note-editor-dropdown-panel").hidden = true;
+    dropdown.querySelector(".note-editor-dropdown-toggle").setAttribute("aria-expanded", "false");
   });
 }
 
-function getCursorLine() {
-  const text = sourceEl.value;
-  const pos = sourceEl.selectionStart;
-  const lineStart = text.lastIndexOf("\n", pos - 1) + 1;
-  const lineEnd = text.indexOf("\n", pos);
-  const end = lineEnd === -1 ? text.length : lineEnd;
-  return { text, pos, lineStart, lineEnd: end, line: text.slice(lineStart, end) };
-}
-
-function replaceLineRange(lineStart, lineEnd, newLine) {
-  const scrollSnapshot = captureSourceScrollSnapshot();
-  const text = sourceEl.value;
-  const next = `${text.slice(0, lineStart)}${newLine}${text.slice(lineEnd)}`;
-  sourceEl.value = next;
-  state.content = next;
-  state.dirty = true;
-  updateDirtyIndicator();
-  schedulePreview();
-  stabilizeSourceScroll(scrollSnapshot);
-}
-
-function applyHeading(level) {
-  if (!sourceEl) return;
-  const { lineStart, lineEnd, line } = getCursorLine();
-  const stripped = line.replace(/^#{1,6}\s+/, "");
-  const content = stripped.trim() ? stripped : "标题";
-  const hashes = "#".repeat(level);
-  replaceLineRange(lineStart, lineEnd, `${hashes} ${content}`);
-  const newPos = lineStart + hashes.length + 1 + content.length;
-  sourceEl.setSelectionRange(newPos, newPos);
-  sourceEl.focus();
-}
-
-function toggleBulletLine() {
-  if (!sourceEl) return;
-  const { lineStart, lineEnd, line } = getCursorLine();
-  const match = line.match(/^(\s*)([-*+]\s+)?(.*)$/);
-  if (!match) return;
-  const indent = match[1] ?? "";
-  const content = match[3] ?? "";
-  if (match[2]) {
-    replaceLineRange(lineStart, lineEnd, content ? `${indent}${content}` : indent);
-    sourceEl.setSelectionRange(lineStart + indent.length + content.length, lineStart + indent.length + content.length);
-  } else {
-    const nextLine = `${indent}- ${content || "列表项"}`;
-    replaceLineRange(lineStart, lineEnd, nextLine);
-    const cursor = lineStart + indent.length + 2 + (content ? content.length : 3);
-    sourceEl.setSelectionRange(content ? cursor : lineStart + indent.length + 2, content ? cursor : lineStart + indent.length + 5);
+function replaceRange(start, end, text, from = text.length, to = from) {
+  if (sourceEl.readOnly || state.mode === "preview") return;
+  sourceEl.focus({ preventScroll: true });
+  sourceEl.setSelectionRange(start, end);
+  // Browsers keep insertText edits in the textarea's native undo history.
+  if (!document.execCommand?.("insertText", false, text)) {
+    sourceEl.setRangeText(text, start, end, "end");
   }
-  sourceEl.focus();
+  sourceEl.setSelectionRange(start + from, start + to);
+  if (state.content !== sourceEl.value) onSourceInput();
+  else updatePosition();
 }
 
-function handleListTab(shiftKey) {
-  if (!sourceEl) return;
-  const { lineStart, lineEnd, line } = getCursorLine();
-  const listMatch = line.match(/^(\s*)([-*+]\s+)(.*)$/);
-  if (listMatch) {
-    const indent = listMatch[1];
-    const marker = listMatch[2];
-    const body = listMatch[3];
-    if (shiftKey) {
-      if (indent.length >= 2) {
-        replaceLineRange(lineStart, lineEnd, `${indent.slice(2)}${marker}${body}`);
-        sourceEl.setSelectionRange(Math.max(lineStart, sourceEl.selectionStart - 2), Math.max(lineStart, sourceEl.selectionEnd - 2));
-      }
-    } else {
-      replaceLineRange(lineStart, lineEnd, `  ${indent}${marker}${body}`);
-      sourceEl.setSelectionRange(sourceEl.selectionStart + 2, sourceEl.selectionEnd + 2);
-    }
-    sourceEl.focus();
+function applyFormat(command) {
+  const { value, selectionStart: start, selectionEnd: end } = sourceEl;
+  const selected = value.slice(start, end);
+  if (["list", "ordered", "quote"].includes(command)) return formatLines(command);
+  if (command === "link") {
+    const label = selected || "链接文字";
+    const url = "https://";
+    const offset = label.length + 3;
+    replaceRange(start, end, "[" + label + "](" + url + ")", offset, offset + url.length);
     return;
   }
-  if (!shiftKey) {
-    insertAtCursor("  ");
+  const marker = { bold: "**", italic: "*", "inline-code": "`" }[command];
+  if (marker) {
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+    const wrapped = before.endsWith(marker) && after.startsWith(marker) &&
+      !(command === "italic" && before.endsWith("**") && !before.endsWith("***"));
+    if (wrapped) return replaceRange(start - marker.length, end + marker.length, selected, 0, selected.length);
+    const body = selected || (command === "inline-code" ? "代码" : "文本");
+    replaceRange(start, end, marker + body + marker, marker.length, marker.length + body.length);
+    return;
   }
+  const [open, placeholder, close] = {
+    code: ["```\n", "代码内容", "\n```"],
+    math: ["$$\n", "E = mc^2", "\n$$"],
+    table: ["| ", "列名", " | 说明 |\n| --- | --- |\n| 内容 | 示例 |"],
+  }[command];
+  const prefix = (start && value[start - 1] !== "\n" ? "\n" : "") + open;
+  const suffix = close + (value[end] === "\n" ? "" : "\n");
+  const body = selected || placeholder;
+  replaceRange(start, end, prefix + body + suffix, prefix.length, prefix.length + body.length);
+}
+
+function currentLines() {
+  const { value, selectionStart: start, selectionEnd: end } = sourceEl;
+  const left = value.slice(0, start).lastIndexOf("\n") + 1;
+  const right = value.indexOf("\n", end > start && value[end - 1] === "\n" ? end - 1 : end);
+  const stop = right === -1 ? value.length : right;
+  return { left, stop, lines: value.slice(left, stop).split("\n"), start, end };
+}
+
+function formatLines(command, level) {
+  const { left, stop, lines, start, end } = currentLines();
+  const marker = { list: /^\s*[-*+]\s+/, ordered: /^\s*\d+\.\s+/, quote: /^>\s?/ }[command];
+  const remove = marker && lines.every((line) => !line.trim() || marker.test(line)) && lines.some((line) => marker.test(line));
+  let number = 0;
+  let selection = "";
+  const text = lines.map((line) => {
+    if (!line.trim() && lines.length > 1) return line;
+    if (command === "heading") {
+      const content = line.replace(/^#{1,6}\s+/, "");
+      if (!level) return content;
+      if (!content) selection = "标题";
+      return "#".repeat(level) + " " + (content || selection);
+    }
+    if (command === "quote") {
+      if (remove) return line.replace(marker, "");
+      if (!line) selection = "引用内容";
+      return "> " + (line || selection);
+    }
+    const [, indent, body] = line.match(/^(\s*)(?:(?:[-*+]|\d+\.)\s+)?(.*)$/);
+    if (remove) return indent + body;
+    if (!body) selection = "列表项";
+    const prefix = command === "ordered" ? ++number + ". " : "- ";
+    return indent + prefix + (body || selection);
+  }).join("\n");
+  const from = start !== end ? 0 : text.length - selection.length;
+  replaceRange(left, stop, text, from, text.length);
+}
+
+const listLine = /^(\s*)([-*+]|\d+\.)(\s+)(.*)$/;
+
+function handleListTab(event) {
+  const { left, stop, lines, start, end } = currentLines();
+  if (!lines.some((line) => listLine.test(line))) return;
+  event.preventDefault();
+  const text = lines.map((line) => event.shiftKey ? line.replace(/^(?: {1,2}|\t)/, "") : "  " + line).join("\n");
+  const delta = text.length - (stop - left);
+  if (delta === 0) return;
+  const cursor = Math.max(0, start - left + delta);
+  if (start === end) replaceRange(left, stop, text, cursor);
+  else replaceRange(left, stop, text, 0, text.length);
 }
 
 function handleListEnter(event) {
-  if (!sourceEl) return false;
-  const { lineStart, lineEnd, line } = getCursorLine();
-  const match = line.match(/^(\s*)([-*+]\s+)(.*)$/);
-  if (!match) return false;
-  const indent = match[1];
-  const body = match[3];
-  if (!body.trim()) {
-    event.preventDefault();
-    replaceLineRange(lineStart, lineEnd, "");
-    insertAtCursor("\n");
-    return true;
-  }
+  const { left, stop, lines, start, end } = currentLines();
+  if (start !== end) return;
+  const match = lines[0].match(listLine);
+  if (!match) return;
+  const [, indent, marker, space, body] = match;
+  if (start < left + indent.length + marker.length + space.length) return;
   event.preventDefault();
-  insertAtCursor(`\n${indent}- `);
-  return true;
-}
-
-function insertMathBlock() {
-  if (!sourceEl) return;
-  const scrollSnapshot = captureSourceScrollSnapshot();
-  const start = sourceEl.selectionStart;
-  const end = sourceEl.selectionEnd;
-  const selected = sourceEl.value.slice(start, end);
-  const placeholder =
-    selected ||
-    "Q(s, a) \\leftarrow Q(s, a) + \\alpha \\left[ r + \\gamma \\max_{a'} Q(s', a') - Q(s, a) \\right]";
-  const block = `\n$$\n${placeholder}\n$$\n`;
-  const next = `${sourceEl.value.slice(0, start)}${block}${sourceEl.value.slice(end)}`;
-  sourceEl.value = next;
-  state.content = next;
-  state.dirty = true;
-  updateDirtyIndicator();
-  schedulePreview();
-  if (selected) {
-    sourceEl.setSelectionRange(start, start + block.length);
-  } else {
-    const innerStart = start + 4;
-    sourceEl.setSelectionRange(innerStart, innerStart + placeholder.length);
-  }
-  sourceEl.focus();
-  stabilizeSourceScroll(scrollSnapshot);
-}
-
-function insertFenceBlock(lang) {
-  if (!sourceEl) return;
-  const start = sourceEl.selectionStart;
-  const end = sourceEl.selectionEnd;
-  const selected = sourceEl.value.slice(start, end);
-  if (lang === "math") {
-    const body = selected || "E = mc^2";
-    const block = `$$\n${body}\n$$`;
-    const next = `${sourceEl.value.slice(0, start)}${block}${sourceEl.value.slice(end)}`;
-    sourceEl.value = next;
-    state.content = next;
-    state.dirty = true;
-    updateDirtyIndicator();
-    schedulePreview();
-    if (selected) {
-      sourceEl.setSelectionRange(start, start + block.length);
-    } else {
-      const innerStart = start + 3;
-      sourceEl.setSelectionRange(innerStart, innerStart + body.length);
-    }
-    sourceEl.focus();
-    return;
-  }
-  const langLine = lang ? lang : "";
-  const placeholder = "代码内容";
-  const body = selected || placeholder;
-  const block = `\`\`\`${langLine}\n${body}\n\`\`\``;
-  const next = `${sourceEl.value.slice(0, start)}${block}${sourceEl.value.slice(end)}`;
-  sourceEl.value = next;
-  state.content = next;
-  state.dirty = true;
-  updateDirtyIndicator();
-  schedulePreview();
-  if (selected) {
-    sourceEl.setSelectionRange(start, start + block.length);
-  } else {
-    const innerStart = start + langLine.length + 4;
-    sourceEl.setSelectionRange(innerStart, innerStart + placeholder.length);
-  }
-  sourceEl.focus();
-}
-
-function wrapSelection(before, after) {
-  if (!sourceEl) return;
-  const start = sourceEl.selectionStart;
-  const end = sourceEl.selectionEnd;
-  const selected = sourceEl.value.slice(start, end) || "文本";
-  const next = `${sourceEl.value.slice(0, start)}${before}${selected}${after}${sourceEl.value.slice(end)}`;
-  sourceEl.value = next;
-  state.content = next;
-  state.dirty = true;
-  updateDirtyIndicator();
-  schedulePreview();
-  sourceEl.focus();
-  sourceEl.setSelectionRange(start + before.length, start + before.length + selected.length);
-}
-
-function insertAtCursor(text) {
-  if (!sourceEl) return;
-  const scrollSnapshot = captureSourceScrollSnapshot();
-  const start = sourceEl.selectionStart;
-  const end = sourceEl.selectionEnd;
-  const next = `${sourceEl.value.slice(0, start)}${text}${sourceEl.value.slice(end)}`;
-  sourceEl.value = next;
-  state.content = next;
-  state.dirty = true;
-  updateDirtyIndicator();
-  schedulePreview();
-  const pos = start + text.length;
-  sourceEl.setSelectionRange(pos, pos);
-  sourceEl.focus();
-  stabilizeSourceScroll(scrollSnapshot);
+  if (!body.trim()) return replaceRange(left, stop, "");
+  const next = marker.endsWith(".") ? (Number.parseInt(marker, 10) + 1) + "." : marker;
+  replaceRange(start, end, "\n" + indent + next + " ");
 }
 
 async function promptMoveCurrent() {
@@ -1036,6 +1040,7 @@ async function promptRenameCurrent() {
 }
 
 async function promptRenameFile(path) {
+  if (!canMutateFile(path)) return;
   if (!(await ensureWritableStorage())) return;
   const currentName = defaultRenameName(path, false);
   const newName = window.prompt("重命名文档（不含 .md）", currentName);
@@ -1044,7 +1049,6 @@ async function promptRenameFile(path) {
     const result = await renameNoteFile(path, newName.trim());
     if (state.currentPath === path) {
       state.currentPath = result.path;
-      state.dirty = false;
       updateDocPath();
       updateDirtyIndicator();
     }
@@ -1056,6 +1060,7 @@ async function promptRenameFile(path) {
 }
 
 async function promptRenameFolder(folder) {
+  if (!canMutateFile(folder)) return;
   if (!(await ensureWritableStorage())) return;
   const currentName = defaultRenameName(folder, true);
   const newName = window.prompt("重命名文件夹", currentName);
@@ -1075,6 +1080,7 @@ async function promptRenameFolder(folder) {
 }
 
 async function promptMoveFile(path) {
+  if (!canMutateFile(path)) return;
   if (!(await ensureWritableStorage())) return;
   const toFolder = window.prompt(
     "移动到文件夹（留空表示根目录）\n例如：数学/线性代数",
@@ -1085,7 +1091,6 @@ async function promptMoveFile(path) {
     const result = await moveNoteFile(path, toFolder.trim());
     if (state.currentPath === path) {
       state.currentPath = result.path;
-      state.dirty = false;
       updateDocPath();
       updateDirtyIndicator();
     }
@@ -1105,20 +1110,24 @@ async function promptDeleteCurrent() {
   await deleteFile(state.currentPath);
 }
 
+function clearCurrentNote() {
+  state.currentPath = null;
+  state.content = state.savedContent = "";
+  state.dirty = false;
+  sourceEl.value = "";
+  previewEl.replaceChildren();
+  updateDocPath();
+  updateDirtyIndicator();
+  setLibraryOpen(true);
+}
+
 async function deleteFile(path) {
+  if (!canMutateFile(path)) return;
   if (!(await ensureWritableStorage())) return;
   if (!window.confirm(`确定删除文档「${path}」？此操作不可撤销。`)) return;
   try {
     await deleteNoteFile(path);
-    if (state.currentPath === path) {
-      state.currentPath = null;
-      state.content = "";
-      state.dirty = false;
-      if (sourceEl) sourceEl.value = "";
-      updateDocPath();
-      updateDirtyIndicator();
-      if (previewEl) previewEl.innerHTML = "";
-    }
+    if (state.currentPath === path) clearCurrentNote();
     await afterTreeMutation(`已删除 ${path}`);
   } catch (error) {
     setStatus(error.message, true);
@@ -1126,19 +1135,12 @@ async function deleteFile(path) {
 }
 
 async function deleteFolder(folder) {
+  if (!canMutateFile(folder)) return;
   if (!(await ensureWritableStorage())) return;
   if (!window.confirm(`确定删除文件夹「${folder}」及其全部内容？此操作不可撤销。`)) return;
   try {
     await deleteNoteFolder(folder);
-    if (state.currentPath?.startsWith(`${folder}/`)) {
-      state.currentPath = null;
-      state.content = "";
-      state.dirty = false;
-      if (sourceEl) sourceEl.value = "";
-      if (previewEl) previewEl.innerHTML = "";
-      updateDocPath();
-      updateDirtyIndicator();
-    }
+    if (state.currentPath?.startsWith(`${folder}/`)) clearCurrentNote();
     await afterTreeMutation(`已删除文件夹 ${folder}`);
   } catch (error) {
     setStatus(error.message, true);
@@ -1149,6 +1151,7 @@ function setStatus(text, isError = false) {
   state.status = text;
   if (statusEl) {
     statusEl.textContent = text;
+    statusEl.title = text;
     statusEl.classList.toggle("is-error", isError);
   }
 }
@@ -1157,6 +1160,7 @@ function setStatusHtml(html, isError = false) {
   state.status = html;
   if (statusEl) {
     statusEl.innerHTML = html;
+    statusEl.title = statusEl.textContent;
     statusEl.classList.toggle("is-error", isError);
   }
 }

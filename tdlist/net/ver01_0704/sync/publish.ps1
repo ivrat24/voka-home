@@ -229,43 +229,6 @@ function Unstage-GitHubWorkflowForCommit {
     git reset HEAD $workflowPath 2>$null | Out-Null
 }
 
-function Remove-WorkflowFromHeadCommitIfNeeded {
-    $workflowPath = ".github/workflows/pages.yml"
-    $tracked = git ls-files --stage $workflowPath 2>$null
-    if (-not $tracked) {
-        return
-    }
-
-    Write-Step "Removing workflow file from the site commit (will push it separately with workflow scope) ..."
-    git rm --cached --force $workflowPath 2>$null | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        return
-    }
-
-    $staged = git diff --cached --name-only
-    if (-not $staged) {
-        Write-Step "No staged changes left for amend; skipping."
-        return
-    }
-
-    $amend = Invoke-NativeGit -GitCommandArgs @("commit", "--amend", "--no-edit")
-    if ($amend.ExitCode -eq 0) {
-        return
-    }
-
-    if ($amend.Output -match 'would make it empty') {
-        Write-Step "Workflow-only commit detected; rolling back so site and workflow can push separately."
-        $reset = Invoke-NativeGit -GitCommandArgs @("reset", "--soft", "HEAD^")
-        if ($reset.ExitCode -ne 0) {
-            throw "git reset --soft HEAD^ failed: $($reset.Output)"
-        }
-        git reset HEAD $workflowPath 2>$null | Out-Null
-        return
-    }
-
-    throw "git commit --amend failed: $($amend.Output)"
-}
-
 if ($CreateRepo) {
     Write-Step "Checking/creating repository $Username/$Repo ..."
     $headers = @{
@@ -348,21 +311,20 @@ Write-Step "Staging and committing files ..."
 Invoke-Git add .
 git add -u 2>$null | Out-Null
 Unstage-GitHubWorkflowForCommit
-$status = git status --porcelain
+$status = git diff --cached --name-only
 if ($status) {
     Invoke-Git commit -m "feat: Voka homepage ver01_0704 - site update"
 } else {
     Write-Step "No local changes, skipping commit"
 }
 
-Remove-WorkflowFromHeadCommitIfNeeded
-
 Initialize-GitHttpSettings
 Write-Step "Pushing site to origin/main ..."
-Invoke-GitPushWithRetry -PushArgs @("push", "-u", "origin", "main", "--force")
+Invoke-GitPushWithRetry -PushArgs @("push", "-u", "origin", "main")
 
-if ($EnablePages) {
-    Write-Step "Configuring GitHub Pages (Actions) ..."
+# Reuse an existing workflow so publishing site edits needs no workflow changes.
+if ($EnablePages -and -not (git ls-files -- .github/workflows/pages.yml)) {
+    Write-Step "Creating GitHub Pages workflow ..."
     if (-not (Test-Path $WorkflowDir)) {
         New-Item -ItemType Directory -Path $WorkflowDir -Force | Out-Null
     }
@@ -417,6 +379,9 @@ jobs:
         }
     }
 
+}
+
+if ($EnablePages) {
     $ghAvailable = $null -ne (Get-Command gh -ErrorAction SilentlyContinue)
     if ($ghAvailable) {
         $env:GH_TOKEN = $Token

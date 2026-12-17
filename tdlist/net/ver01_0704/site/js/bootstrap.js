@@ -1,7 +1,6 @@
 import { initCursorTrail } from "./cursor-trail.js";
 import {
   applyBackground,
-  escapeHtml,
   getPageIdFromUrl,
   getSiteBasePath,
   initTheme,
@@ -13,9 +12,8 @@ import {
 import { initMusicPlayer, refreshHeroNowPlaying } from "./music-player.js";
 import { initTimerWidget } from "./timer-widget.js";
 import { loadCourseNoteIndex } from "./course-notes.js";
-import { fetchJson, applySiteAccessMode, canEditNotes, isPublishedSite } from "./runtime.js";
+import { applySiteAccessMode, canEditNotes } from "./runtime.js";
 import { initSpaNavigation } from "./spa-nav.js";
-import { initZonePasswordGate, redirectPublishedMouseDiaryAway } from "./access-gate.js";
 
 let siteConfig = null;
 let shellReady = false;
@@ -158,24 +156,11 @@ async function enterPage(pageId, context = {}) {
     const { initNoteNetworkMaps } = await import("./note-network-map.js");
     initNoteNetworkMaps(document);
   } else if (pageId === "virtual-arrange") {
-    const unlocked = await initZonePasswordGate("virtual-arrange", {
-      onUnlock: () => mountArrangeInstruments(),
-    });
-    if (unlocked) {
-      await mountArrangeInstruments();
-    }
-  } else if (pageId === "agent-lab") {
-    const unlocked = await initZonePasswordGate("agent-lab", {
-      onUnlock: () => loadAgentLabUpdates(basePath),
-    });
-    if (unlocked) {
-      await loadAgentLabUpdates(basePath);
-    }
+    await Promise.all([
+      mountArrangeInstruments(),
+      import("./arrange-posts.js").then(({ initArrangePosts }) => initArrangePosts(basePath)),
+    ]);
   } else if (pageId === "mouse-diary") {
-    if (isPublishedSite()) {
-      await redirectPublishedMouseDiaryAway();
-      return;
-    }
     const { initMouseDiary } = await import("./mouse-diary.js");
     await initMouseDiary();
   }
@@ -195,38 +180,5 @@ function ensureHomeExtras(doc) {
     if (updateDialog) {
       document.body.appendChild(document.importNode(updateDialog, true));
     }
-  }
-}
-
-async function loadAgentLabUpdates(basePath = "") {
-  const list = document.getElementById("agent-updates-list");
-  if (!list) return;
-
-  try {
-    const data = await fetchJson(`${basePath}content/agent-lab/updates.json`, "agentUpdates");
-    const items = Array.isArray(data?.items) ? data.items : [];
-
-    if (!items.length) {
-      list.innerHTML = `
-        <li class="agent-update-item agent-update-item--placeholder">
-          <p class="muted">暂无更新情报，后续进展将在此滚动展示。</p>
-        </li>
-      `;
-      return;
-    }
-
-    list.innerHTML = items
-      .map((item) => {
-        const date = item?.date ? `<time datetime="${escapeHtml(item.date)}">${escapeHtml(item.date)}</time>` : "";
-        const text = escapeHtml(item?.text ?? "").replace(/\n/g, "<br>");
-        return `<li class="agent-update-item">${date}<p>${text}</p></li>`;
-      })
-      .join("");
-  } catch {
-    list.innerHTML = `
-      <li class="agent-update-item agent-update-item--placeholder">
-        <p class="muted">更新情报暂不可用，请运行 <code>python sync/build-all.py</code> 后刷新。</p>
-      </li>
-    `;
   }
 }

@@ -1,7 +1,7 @@
 import { escapeHtml } from "./layout.js";
 import { canEditNotes, fetchJson, siteBrandLabel } from "./runtime.js";
 import { initCourseMaterials } from "./course-materials.js";
-import { fetchDevManifestJson } from "./notes-api.js";
+import { fetchDevManifestJson, resolveMaterialOpenHref } from "./notes-api.js";
 
 export function resolveNotePageHref(slug, fromUrl = window.location.href) {
   const path = new URL(fromUrl, window.location.href).pathname;
@@ -85,11 +85,11 @@ function renderNoteCard(note, href, editHref) {
   `;
 }
 
-function renderCourseCard(course, href) {
+function renderCourseCard(course, href, materialCount) {
   const count = course.noteCount || 0;
   const meta = [
     `${count} 篇笔记`,
-    course.latestDate ? `更新于 ${escapeHtml(course.latestDate)}` : "",
+    `${materialCount} 个附件`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -102,8 +102,7 @@ function renderCourseCard(course, href) {
         <h3 class="course-folder-card__title">${escapeHtml(course.title)}</h3>
         <p class="course-folder-card__meta muted">${meta}</p>
       </div>
-      <span class="course-folder-card__count" aria-hidden="true">${count}</span>
-      <span class="course-folder-card__arrow" aria-hidden="true">进入</span>
+      <span class="course-folder-card__arrow" aria-hidden="true">→</span>
     </article>
   `;
 }
@@ -116,8 +115,9 @@ export async function fetchNoteManifest(basePath = "") {
   return data;
 }
 
-function renderCourseIndex(container, manifest) {
+function renderCourseIndex(container, manifest, basePath) {
   const notes = Array.isArray(manifest?.notes) ? manifest.notes : [];
+  const materials = Array.isArray(manifest?.materials) ? manifest.materials : [];
   const courses = Array.isArray(manifest?.courses) && manifest.courses.length
     ? manifest.courses
     : deriveCoursesFromNotes(notes);
@@ -132,15 +132,50 @@ function renderCourseIndex(container, manifest) {
     return;
   }
 
-  const cards = courses
-    .map((course) => renderCourseCard(course, resolveCourseDetailHref(course.slug)))
-    .join("");
+  const summary = document.getElementById("course-summary");
+  if (summary) {
+    summary.textContent = `${courses.length} 门课程　·　${notes.length} 篇笔记　·　${materials.length} 个附件`;
+  }
+  const search = document.getElementById("course-search");
+  const titles = new Map(courses.map((course) => [course.slug, course.title]));
+  const cards = courses.map((course) => ({
+    title: course.title,
+    html: renderCourseCard(course, resolveCourseDetailHref(course.slug),
+      materials.filter((file) => file.course === course.slug).length),
+  }));
 
-  const generated = manifest.generatedAt
-    ? `<p class="note-index-meta muted">共 ${courses.length} 门课程 · 索引 ${escapeHtml(manifest.generatedAt)}</p>`
-    : `<p class="note-index-meta muted">共 ${courses.length} 门课程</p>`;
-
-  container.innerHTML = `${generated}<div class="course-folder-grid notes-vault-list">${cards}</div>`;
+  function renderResults() {
+    const query = search?.value.trim().toLocaleLowerCase() || "";
+    const match = (value) => String(value || "").toLocaleLowerCase().includes(query);
+    const folders = cards.filter((course) => match(course.title)).map((course) => course.html);
+    const results = folders.length
+      ? [`<div class="course-folder-grid notes-vault-list">${folders.join("")}</div>`]
+      : [];
+    if (query) {
+      const rows = [];
+      function appendLink(kind, title, slug, url, external = false) {
+        const attrs = external ? 'target="_blank" rel="noopener"' : "";
+        rows.push(`<a class="library-result" href="${escapeHtml(url)}" ${attrs}>
+          <span>${kind}</span><strong>${escapeHtml(title)}</strong>
+          <small>${escapeHtml(titles.get(slug) || slug)}</small></a>`);
+      }
+      for (const note of notes) {
+        if (match(note.title) || match(note.description) || note.tags?.some(match)) {
+          appendLink("笔记", note.title, getCourseSlugFromNote(note), resolveNotePageHref(note.slug));
+        }
+      }
+      for (const file of materials) {
+        if (match(file.filename)) {
+          appendLink("附件", file.filename, file.course,
+            resolveMaterialOpenHref(file, file.course, basePath), !/\.ipynb$/i.test(file.filename));
+        }
+      }
+      if (rows.length) results.push(`<div class="library-results">${rows.join("")}</div>`);
+    }
+    container.innerHTML = results.join("") || '<p class="muted" role="status">没有匹配的课程、笔记或附件。</p>';
+  }
+  if (search) search.oninput = renderResults;
+  renderResults();
 }
 
 function noteChapterSortKey(slug = "") {
@@ -197,7 +232,7 @@ export async function loadCourseNoteIndex(basePath = "", containerId = "course-n
 
   try {
     const manifest = manifestOverride || (await fetchNoteManifest(basePath));
-    renderCourseIndex(container, manifest);
+    renderCourseIndex(container, manifest, basePath);
   } catch {
     container.innerHTML = `
       <div class="note-index-empty content-card">

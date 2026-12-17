@@ -1,11 +1,10 @@
-import { isFileProtocol } from "./runtime.js";
+import { applySiteAccessMode, isFileProtocol } from "./runtime.js";
 import {
   getPageIdFromUrl,
   refreshSiteHeaderOffset,
   updateNavActive,
 } from "./layout.js";
 import { refreshCursorTrailToggle } from "./cursor-trail.js";
-import { gateMouseDiaryNavigation } from "./access-gate.js";
 
 let navigating = false;
 
@@ -31,7 +30,12 @@ export function initSpaNavigation(onNavigate) {
     return;
   }
 
-  document.addEventListener("click", async (event) => {
+  // Keep the original icon URLs when pushState changes the document directory.
+  document.head.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((icon) => {
+    icon.setAttribute("href", icon.href);
+  });
+
+  document.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
@@ -40,9 +44,6 @@ export function initSpaNavigation(onNavigate) {
     if (!shouldHandleLink(link)) return;
 
     event.preventDefault();
-    if (await gateMouseDiaryNavigation(link.href)) {
-      return;
-    }
     navigateTo(link.href, onNavigate);
   });
 
@@ -61,9 +62,8 @@ async function navigateTo(url, onNavigate, { fromPopstate = false } = {}) {
       return;
     }
 
-    if (await gateMouseDiaryNavigation(targetUrl)) {
-      return;
-    }
+    if (!fromPopstate && document.getElementById("note-editor-root")?.dataset.unsaved === "true"
+        && !window.confirm("当前笔记有未保存的修改，仍要离开吗？")) return;
 
     const response = await fetch(targetUrl, { credentials: "same-origin" });
     if (!response.ok) throw new Error(`Failed to load ${targetUrl}`);
@@ -83,7 +83,11 @@ async function navigateTo(url, onNavigate, { fromPopstate = false } = {}) {
     }
 
     if (nextHeader && currentHeader) {
-      currentHeader.replaceWith(document.importNode(nextHeader, true));
+      // Keep the mounted player, timer and settings controls across page changes.
+      const header = document.importNode(nextHeader, true);
+      const actions = currentHeader.querySelector(".nav-actions");
+      if (actions) header.querySelector(".nav-actions")?.replaceWith(actions);
+      currentHeader.replaceWith(header);
       refreshSiteHeaderOffset();
     }
 
@@ -107,7 +111,8 @@ async function navigateTo(url, onNavigate, { fromPopstate = false } = {}) {
       history.pushState({ vokaSpa: true }, "", targetUrl);
     }
 
-    window.scrollTo(0, 0);
+    applySiteAccessMode();
+    window.scrollTo({ top: 0, behavior: "instant" });
 
     const pageId = getPageIdFromUrl(targetUrl);
     updateNavActive(pageId);

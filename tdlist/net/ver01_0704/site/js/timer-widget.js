@@ -143,6 +143,7 @@ function startTickLoop() {
 function setCollapsed(collapsed) {
   state.collapsed = collapsed;
   if (!rootEl) return;
+  document.querySelector(".site-timer-fab")?.setAttribute("aria-expanded", String(!collapsed));
   rootEl.classList.toggle("is-collapsed", collapsed);
   rootEl.classList.toggle("is-expanded", !collapsed);
 }
@@ -300,7 +301,12 @@ function showCountdownDanmaku(text) {
 }
 
 function bindEvents() {
-  rootEl.querySelector(".site-timer-fab")?.addEventListener("click", () => setCollapsed(false));
+  const timerButton = rootEl.querySelector(".site-timer-fab");
+  timerButton.addEventListener("click", () => {
+    document.querySelector(".music-player.is-expanded .music-player-close")?.click();
+    setCollapsed(rootEl.classList.contains("is-expanded"));
+  });
+  document.querySelector(".nav-actions")?.prepend(timerButton);
   rootEl.querySelector(".site-timer-close")?.addEventListener("click", () => setCollapsed(true));
 
   rootEl.querySelectorAll("[data-timer-mode]").forEach((btn) => {
@@ -344,8 +350,8 @@ export function initTimerWidget() {
   rootEl.id = "site-timer";
   rootEl.className = "site-timer is-collapsed";
   rootEl.innerHTML = `
-    <button class="site-timer-fab" type="button" aria-label="展开计时器" title="计时器">
-      <span class="site-timer-fab-icon" aria-hidden="true">⏱</span>
+    <button class="site-timer-fab btn-icon" type="button" aria-expanded="false" aria-controls="site-timer" aria-label="计时器" title="计时器">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 8 3-4"/></svg>
     </button>
     <section class="site-timer-panel" aria-label="站点计时器">
       <header class="site-timer-header">

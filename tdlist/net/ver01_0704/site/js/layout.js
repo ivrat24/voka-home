@@ -33,12 +33,12 @@ export function renderNav(config, { currentId, inPagesFolder = false } = {}) {
   const defaultNav = [
     { id: "home", label: "首页" },
     { id: "course", label: "课程" },
-    { id: "agent-lab", label: "智能体试验" },
-    { id: "virtual-arrange", label: "虚拟编曲" },
-    { id: "mouse-diary", label: "鼠の事件簿" },
+    { id: "agent-lab", label: "智能体" },
+    { id: "virtual-arrange", label: "编曲" },
+    { id: "mouse-diary", label: "事件簿" },
   ];
 
-  const items = (config?.navigation ?? defaultNav).filter((item) => item.id !== "sync");
+  const items = config?.navigation ?? defaultNav;
 
   nav.innerHTML = items
     .map((item) => {
@@ -63,12 +63,8 @@ export function applyBackground(config, basePath = "") {
 
   const version = config?.meta?.version;
   if (version) {
-    document.querySelectorAll(".nav-version, .hero-badge").forEach((el) => {
-      if (el.classList.contains("hero-badge")) {
-        el.textContent = `v${version} · 持续建设中`;
-      } else {
-        el.textContent = `v${version}`;
-      }
+    document.querySelectorAll(".nav-version").forEach((el) => {
+      el.textContent = `v${version}`;
     });
   }
 }
@@ -204,6 +200,8 @@ export function updateNavActive(pageId) {
         ? "course"
         : linkPageId;
     link.classList.toggle("is-active", linkActiveId === activeId);
+    if (linkActiveId === activeId) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   });
 }
 

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="鼠の事件簿 — 备忘、更新计划与更新公告 · 鼠窝">
-  <title>鼠の事件簿 · 鼠窝</title>
-    <link rel="icon" href="../static/icons/favicon.svg" type="image/svg+xml">
+  <meta name="description" content="事件簿 — 更新公告与心情贴 · 鼠窝">
+  <title>事件簿 · 鼠窝</title>
+  <link rel="icon" href="../static/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../static/icons/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="../static/icons/favicon.png">
   <link rel="stylesheet" href="../css/style.css">
@@ -20,14 +20,14 @@
     <nav class="nav" aria-label="主导航">
       <a class="nav-brand" href="../index.html">
         <span class="nav-brand-text"><span class="local-only">Alstr<span class="call-sign">（Call Sign ☘ VLinv）</span></span><span class="published-only">鼠窝</span></span>
-        <span class="nav-version">v0.12.0</span>
+        <span class="nav-version">v1.01.0</span>
       </a>
       <ul class="nav-links" id="nav-links">
         <li><a href="../index.html">首页</a></li>
         <li><a href="course.html">课程</a></li>
-        <li><a href="agent-lab.html">智能体试验</a></li>
-        <li><a href="virtual-arrange.html">虚拟编曲</a></li>
-        <li><a href="mouse-diary.html" class="is-active">鼠の事件簿</a></li>
+        <li><a href="agent-lab.html">智能体</a></li>
+        <li><a href="virtual-arrange.html">编曲</a></li>
+        <li><a href="mouse-diary.html" class="is-active">事件簿</a></li>
       </ul>
       <div class="nav-actions">
         <button class="btn-icon btn-icon--trail is-active" id="cursor-trail-toggle" type="button" aria-label="关闭红叶李拖尾效果" aria-pressed="true" title="红叶李拖尾：开">✿</button>
@@ -36,40 +36,53 @@
     </nav>
   </header>
 
-  <main class="main-layout module-page">
+  <main class="main-layout module-page diary-page">
     <nav class="breadcrumb" aria-label="面包屑">
       <a href="../index.html">首页</a>
       <span aria-hidden="true">/</span>
-      <span>鼠の事件簿</span>
+      <span>事件簿</span>
     </nav>
 
     <header class="module-header module-header--diary">
       <span class="module-icon" aria-hidden="true"><img class="flower-icon flower-icon--lg" src="../static/icons/flower-world.svg" alt=""></span>
       <div>
-        <h1>鼠の事件簿</h1>
-        <p>随手备忘、待办、更新计划、更新公告与心情贴——不必正式，但要留痕。</p>
+        <h1>事件簿</h1>
+        <p class="local-only">安排待办，记下灵感，分享鼠窝的新动态。</p>
+        <p class="published-only">这里记录鼠窝的更新和日常心情。</p>
       </div>
     </header>
 
-    <div class="diary-module-tabs" role="tablist" aria-label="事件簿模块">
-      <button type="button" class="diary-module-tab is-active" data-diary-tab="tdlist" role="tab" aria-selected="true">tdlist</button>
-      <button type="button" class="diary-module-tab" data-diary-tab="memo" role="tab" aria-selected="false">随手备忘</button>
-      <button type="button" class="diary-module-tab" data-diary-tab="plan" role="tab" aria-selected="false">更新计划</button>
-      <button type="button" class="diary-module-tab" data-diary-tab="announce" role="tab" aria-selected="false">更新公告</button>
-      <button type="button" class="diary-module-tab" data-diary-tab="mood" role="tab" aria-selected="false">心情贴</button>
-    </div>
+    <template id="diary-search-template">
+      <span class="diary-result-count" role="status"></span>
+      <label class="diary-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"></circle>
+          <path d="m15 15 6 6"></path>
+        </svg>
+        <input type="search" autocomplete="off" placeholder="搜索内容或日期">
+      </label>
+    </template>
 
-    <section class="module-section diary-workspace" id="diary-workspace">
-      <p class="muted diary-storage-hint" id="diary-storage-mode">检测存储方式中…</p>
+    <section class="module-section diary-workspace" id="diary-workspace" aria-label="事件簿">
+      <div class="diary-toolbar">
+        <div class="diary-module-tabs" role="tablist" aria-label="事件簿栏目">
+          <button type="button" class="diary-module-tab is-active local-only" id="diary-tab-tdlist" data-diary-tab="tdlist" role="tab" aria-controls="diary-panel-tdlist" aria-selected="true">待办事项</button>
+          <button type="button" class="diary-module-tab local-only" id="diary-tab-memo" data-diary-tab="memo" role="tab" aria-controls="diary-panel-memo" aria-selected="false">随手备忘</button>
+          <button type="button" class="diary-module-tab local-only" id="diary-tab-plan" data-diary-tab="plan" role="tab" aria-controls="diary-panel-plan" aria-selected="false">更新计划</button>
+          <button type="button" class="diary-module-tab" id="diary-tab-announce" data-diary-tab="announce" role="tab" aria-controls="diary-panel-announce" aria-selected="false">更新公告</button>
+          <button type="button" class="diary-module-tab" id="diary-tab-mood" data-diary-tab="mood" role="tab" aria-controls="diary-panel-mood" aria-selected="false">心情贴</button>
+        </div>
+        <p class="muted diary-storage-hint local-only" id="diary-storage-mode">正在检测存储方式…</p>
+      </div>
 
       <!-- tdlist 待办 -->
-      <div class="diary-panel" id="diary-panel-tdlist" data-diary-panel="tdlist">
+      <div class="diary-panel local-only" id="diary-panel-tdlist" data-diary-panel="tdlist" role="tabpanel" aria-labelledby="diary-tab-tdlist">
         <div class="diary-workspace__head">
-          <h2>tdlist</h2>
-          <p class="muted">按日期排序 · 默认显示前 6 条，其余折叠</p>
+          <h2>待办事项</h2>
+          <p class="muted">列表按日期排列，默认显示前 6 条。</p>
         </div>
 
-        <div class="diary-composer diary-composer--tdlist">
+        <div class="diary-composer diary-composer--tdlist local-only">
           <div class="diary-composer__toolbar">
             <label class="diary-field">
               <span class="diary-field__label">日期</span>
@@ -98,8 +111,7 @@
 
         <div class="diary-list-section">
           <div class="diary-list__head">
-            <h3>待办列表</h3>
-            <p class="muted">按年月日升序</p>
+            <h2>待办列表</h2>
           </div>
           <div class="diary-tdlist" id="tdlist-list">
             <p class="diary-empty muted">加载中…</p>
@@ -108,13 +120,13 @@
       </div>
 
       <!-- 随手备忘 -->
-      <div class="diary-panel" id="diary-panel-memo" data-diary-panel="memo" hidden>
+      <div class="diary-panel local-only" id="diary-panel-memo" data-diary-panel="memo" role="tabpanel" aria-labelledby="diary-tab-memo" hidden>
         <div class="diary-workspace__head">
           <h2>随手备忘</h2>
           <p class="muted">支持文字与语音混合输入，收藏优先排序</p>
         </div>
 
-        <div class="diary-composer" id="diary-composer">
+        <div class="diary-composer local-only" id="diary-composer">
           <div class="diary-composer__toolbar">
             <label class="diary-field">
               <span class="diary-field__label">标题（可选）</span>
@@ -153,13 +165,13 @@
 
         <div class="diary-list-section">
           <div class="diary-list__head">
-            <h3>已存备忘</h3>
+            <h2>已存备忘</h2>
           </div>
-          <div class="diary-filter-bar" id="diary-filter-bar" role="tablist" aria-label="栏目筛选">
-            <button type="button" class="diary-filter-btn is-active" data-filter="全部" role="tab">全部</button>
-            <button type="button" class="diary-filter-btn" data-filter="备忘" role="tab">备忘</button>
-            <button type="button" class="diary-filter-btn" data-filter="闲聊" role="tab">闲聊</button>
-            <button type="button" class="diary-filter-btn" data-filter="碎碎念" role="tab">碎碎念</button>
+          <div class="diary-filter-bar" id="diary-filter-bar" role="group" aria-label="备忘分类">
+            <button type="button" class="diary-filter-btn is-active" data-filter="全部" aria-pressed="true">全部</button>
+            <button type="button" class="diary-filter-btn" data-filter="备忘" aria-pressed="false">备忘</button>
+            <button type="button" class="diary-filter-btn" data-filter="闲聊" aria-pressed="false">闲聊</button>
+            <button type="button" class="diary-filter-btn" data-filter="碎碎念" aria-pressed="false">碎碎念</button>
           </div>
           <div class="diary-memo-list" id="diary-memo-list">
             <p class="diary-empty muted">加载中…</p>
@@ -168,17 +180,17 @@
       </div>
 
       <!-- 更新计划 -->
-      <div class="diary-panel" id="diary-panel-plan" data-diary-panel="plan" hidden>
+      <div class="diary-panel local-only" id="diary-panel-plan" data-diary-panel="plan" role="tabpanel" aria-labelledby="diary-tab-plan" hidden>
         <div class="diary-workspace__head">
           <h2>更新计划</h2>
-          <p class="muted">记录未来将要更新的内容 · 收藏优先，按计划时间排序</p>
+          <p class="muted">收藏优先，其余按计划时间排列。</p>
         </div>
 
-        <div class="diary-composer diary-composer--plan">
+        <div class="diary-composer diary-composer--plan local-only">
           <div class="diary-composer__toolbar">
             <label class="diary-field">
               <span class="diary-field__label">标题（可选）</span>
-              <input type="text" id="plan-title-input" class="diary-input" placeholder="例：课程模块 v0.11">
+              <input type="text" id="plan-title-input" class="diary-input" placeholder="例如，整理课程讲义">
             </label>
             <label class="diary-field">
               <span class="diary-field__label">计划时间</span>
@@ -198,7 +210,7 @@
 
         <div class="diary-list-section">
           <div class="diary-list__head">
-            <h3>计划列表</h3>
+            <h2>计划列表</h2>
           </div>
           <div class="diary-memo-list" id="plan-list">
             <p class="diary-empty muted">加载中…</p>
@@ -207,13 +219,13 @@
       </div>
 
       <!-- 更新公告 -->
-      <div class="diary-panel" id="diary-panel-announce" data-diary-panel="announce" hidden>
-        <div class="diary-workspace__head">
-          <h2>更新公告</h2>
-          <p class="muted">发布已完成的更新 · 时间自动记录 · 首页滑动展示</p>
+      <div class="diary-panel" id="diary-panel-announce" data-diary-panel="announce" role="tabpanel" aria-labelledby="diary-tab-announce" hidden>
+        <div class="diary-workspace__head local-only">
+          <h2>发布公告</h2>
+          <p class="muted">收藏的公告会优先展示在首页。</p>
         </div>
 
-        <div class="diary-composer diary-composer--announce">
+        <div class="diary-composer diary-composer--announce local-only">
           <label class="diary-field">
             <span class="diary-field__label">标题（可选）</span>
             <input type="text" id="announce-title-input" class="diary-input" placeholder="不填则自动生成带时间的标题">
@@ -231,28 +243,27 @@
 
         <div class="diary-list-section">
           <div class="diary-list__head">
-            <h3>公告列表</h3>
-            <p class="muted">收藏优先，按发布时间倒序</p>
+            <h2>更新公告</h2>
+          </div>
+          <div class="diary-memo-list" id="announce-list">
+            <p class="diary-empty muted">加载中…</p>
           </div>
           <div class="diary-announce-export local-only">
             <button type="button" class="btn btn-ghost" id="export-announce-btn">导出我的公告到读者端</button>
             <p class="muted diary-announce-export__hint">用本页公告覆盖读者端首页轮播（精选优先，最多 5 条）</p>
             <p id="export-announce-status" class="diary-status muted" role="status" aria-live="polite"></p>
           </div>
-          <div class="diary-memo-list" id="announce-list">
-            <p class="diary-empty muted">加载中…</p>
-          </div>
         </div>
       </div>
 
       <!-- 心情贴 -->
-      <div class="diary-panel" id="diary-panel-mood" data-diary-panel="mood" hidden>
-        <div class="diary-workspace__head">
-          <h2>心情贴</h2>
-          <p class="muted">50 字以内 · 自动记录时间 · 可指定在首页事件板展示</p>
+      <div class="diary-panel" id="diary-panel-mood" data-diary-panel="mood" role="tabpanel" aria-labelledby="diary-tab-mood" hidden>
+        <div class="diary-workspace__head local-only">
+          <h2>写心情贴</h2>
+          <p class="muted">限 50 字。首页默认展示最新一条，也可手动指定。</p>
         </div>
 
-        <div class="diary-composer diary-composer--mood">
+        <div class="diary-composer diary-composer--mood local-only">
           <label class="diary-field diary-field--grow" for="mood-content-input">
             <span class="diary-field__label">心情内容</span>
             <textarea id="mood-content-input" class="diary-textarea diary-textarea--mood" rows="3" maxlength="50" placeholder="今天想说的一句话…"></textarea>
@@ -273,8 +284,7 @@
 
         <div class="diary-list-section">
           <div class="diary-list__head">
-            <h3>已贴心情</h3>
-            <p class="muted">按时间倒序 · 可指定一条在首页展示，否则显示最新一条</p>
+            <h2>心情贴</h2>
           </div>
           <div class="diary-mood-list" id="mood-list">
             <p class="diary-empty muted">加载中…</p>
@@ -283,7 +293,7 @@
       </div>
     </section>
 
-    <dialog class="diary-detail-dialog" id="diary-detail-dialog">
+    <dialog class="diary-detail-dialog" id="diary-detail-dialog" aria-labelledby="diary-detail-title">
       <article class="diary-detail">
         <header class="diary-detail__head">
           <h2 id="diary-detail-title"></h2>
@@ -296,7 +306,7 @@
   </main>
 
   <footer class="site-footer">
-    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v0.12.0</span><span class="published-only">© 2026 鼠窝 · v0.12.0</span></p>
+    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v1.01.0</span><span class="published-only">© 2026 鼠窝 · v1.01.0</span></p>
   </footer>
 
   <script src="../js/boot.js" data-page="mouse-diary"></script>

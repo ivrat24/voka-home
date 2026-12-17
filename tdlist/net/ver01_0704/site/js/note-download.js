@@ -339,7 +339,7 @@ function applyNotePageMeta(note, basePath = getSiteBasePath()) {
     [...document.querySelectorAll(".breadcrumb > span:not([aria-hidden])")].at(-1);
   if (breadcrumbTitle) breadcrumbTitle.textContent = title;
 
-  document.title = `${title} · 课程笔记 · ${siteBrandLabel()}`;
+  document.title = `${title} · 课程 · ${siteBrandLabel()}`;
 
   const metaDesc = document.querySelector('meta[name="description"]');
   if (metaDesc) metaDesc.setAttribute("content", description || title);

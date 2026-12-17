@@ -17,7 +17,7 @@ MATERIALS_DIR_NAME = "materials"
 SOURCES = {
     "siteConfig": SITE / "config" / "site.json",
     "noteManifest": SITE / "note_content" / "manifest.json",
-    "agentUpdates": SITE / "content" / "agent-lab" / "updates.json",
+    "arrangePosts": SITE / "content" / "virtual-arrange" / "posts.json",
     "playlist": SITE / "static" / "music" / "playlist.json",
 }
 
@@ -170,7 +170,7 @@ def main() -> None:
         "generatedAt": datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
         "siteConfig": read_json(SOURCES["siteConfig"]),
         "noteManifest": read_json(SOURCES["noteManifest"]),
-        "agentUpdates": read_json(SOURCES["agentUpdates"]),
+        "arrangePosts": read_json(SOURCES["arrangePosts"]),
         "playlist": read_json(SOURCES["playlist"]),
         "noteSources": collect_note_sources(),
         "pdfExportCss": collect_pdf_export_css(),

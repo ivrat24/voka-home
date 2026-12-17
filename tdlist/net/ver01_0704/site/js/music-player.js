@@ -114,8 +114,8 @@ export async function initMusicPlayer() {
   root.id = "music-player";
   root.className = "music-player is-collapsed";
   root.innerHTML = `
-    <button class="music-player-fab" type="button" aria-label="展开${PLAYER_BRAND}" title="${PLAYER_BRAND}">
-      <span class="music-player-fab-icon" aria-hidden="true">♪</span>
+    <button class="music-player-fab btn-icon" type="button" aria-controls="music-player" aria-expanded="false" aria-label="${PLAYER_BRAND}" title="${PLAYER_BRAND}">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 17V6l12-3v12M8 9l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg>
     </button>
     <section class="music-player-panel" aria-label="${PLAYER_BRAND}">
       <header class="music-player-header">
@@ -281,9 +281,23 @@ function bindEvents(root) {
   const volumeInput = root.querySelector("#music-player-volume");
   const progressBar = root.querySelector("#music-player-progress-bar");
 
-  fab?.addEventListener("click", () => setCollapsed(false));
+  fab?.addEventListener("click", () => {
+    document.querySelector(".site-timer.is-expanded .site-timer-close")?.click();
+    setCollapsed(root.classList.contains("is-expanded"));
+  });
+  document.querySelector(".nav-actions")?.prepend(fab);
   closeBtn?.addEventListener("click", () => setCollapsed(true));
 
+  document.addEventListener("play", (event) => {
+    if (event.target.closest?.(".arrange-page") && PLAYER_STATE.playing) togglePlay();
+  }, true);
+  audioEl.addEventListener("play", () => {
+    document.querySelectorAll(".arrange-page audio").forEach((clip) => clip.pause());
+  });
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("#hero-play")) togglePlay();
+    if (event.target.closest("#hero-next")) changeTrack(1);
+  });
   playBtn?.addEventListener("click", togglePlay);
   prevBtn?.addEventListener("click", () => changeTrack(-1));
   nextBtn?.addEventListener("click", () => changeTrack(1));
@@ -447,6 +461,7 @@ function setCollapsed(collapsed) {
   const root = document.getElementById("music-player");
   if (!root) return;
   PLAYER_STATE.collapsed = collapsed;
+  document.querySelector(".music-player-fab")?.setAttribute("aria-expanded", String(!collapsed));
   root.classList.toggle("is-collapsed", collapsed);
   root.classList.toggle("is-expanded", !collapsed);
   resizeVisualizerCanvas();
@@ -659,23 +674,20 @@ function updateProgressUI(fromAudio = false) {
 }
 
 function updateHeroNowPlaying() {
-  const statusEl = document.getElementById("hero-now-status");
+  const play = document.getElementById("hero-play");
   const trackEl = document.getElementById("hero-now-track");
   const timeEl = document.getElementById("hero-now-time");
   const fillEl = document.getElementById("hero-now-progress-fill");
-  if (!statusEl && !trackEl && !timeEl && !fillEl) return;
+  if (!play && !trackEl && !timeEl && !fillEl) return;
 
   const track = getCurrentTrack();
   const hasDuration = audioEl?.duration && Number.isFinite(audioEl.duration);
   const total = hasDuration ? audioEl.duration : 0;
   const currentSec = hasDuration ? audioEl.currentTime : 0;
 
-  if (statusEl) {
-    let statusText = PLAYER_STATE.playlistConnected ? "待机 · 未播放" : "未连接歌单";
-    if (PLAYER_STATE.playing) statusText = "播放中";
-    else if (hasDuration && audioEl.currentTime > 0) statusText = "已暂停";
-    statusEl.textContent = statusText;
-    statusEl.classList.toggle("is-playing", PLAYER_STATE.playing);
+  if (play) {
+    play.classList.toggle("is-playing", PLAYER_STATE.playing);
+    play.setAttribute("aria-label", PLAYER_STATE.playing ? "暂停音乐" : "播放音乐");
   }
 
   if (trackEl) {

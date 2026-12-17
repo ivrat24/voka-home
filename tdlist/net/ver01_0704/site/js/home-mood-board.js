@@ -22,7 +22,7 @@ function renderMoodBoard(mood) {
   const body = document.getElementById("hero-mood-body");
   if (!body) return;
 
-  const diaryHref = "pages/mouse-diary.html";
+  const diaryHref = "pages/mouse-diary.html#mood";
   const emptyLink = isPublishedSite()
     ? ""
     : `<a class="hero-mood-link muted" href="${diaryHref}">去写一条 →</a>`;
@@ -32,7 +32,7 @@ function renderMoodBoard(mood) {
 
   if (!mood?.content) {
     body.innerHTML = `
-      <p class="hero-side-placeholder">暂无心情贴</p>
+      <p class="hero-side-placeholder">还没有心情贴。</p>
       ${emptyLink}
     `;
     return;

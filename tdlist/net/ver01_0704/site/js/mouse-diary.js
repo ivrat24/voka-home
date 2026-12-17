@@ -62,8 +62,6 @@ let announcements = [];
 /** @type {object[]} */
 let moods = [];
 
-let filterCategory = "全部";
-let activePanel = "tdlist";
 let tdlistExpanded = false;
 
 function formatTime(iso) {
@@ -89,47 +87,89 @@ function setStatus(id, msg) {
 }
 
 function switchPanel(panel) {
-  activePanel = panel;
+  if (micOn && panel !== "memo") stopMic(false);
   document.querySelectorAll("[data-diary-panel]").forEach((el) => {
     el.hidden = el.dataset.diaryPanel !== panel;
   });
   document.querySelectorAll("[data-diary-tab]").forEach((btn) => {
     const active = btn.dataset.diaryTab === panel;
     btn.classList.toggle("is-active", active);
+    btn.tabIndex = active ? 0 : -1;
     btn.setAttribute("aria-selected", active ? "true" : "false");
   });
+}
+
+function favoriteBadge(item) {
+  if (!item.favorite) return "";
+  return `<span class="diary-fav-badge">★ ${canEditNotes() ? "已收藏" : "精选"}</span>`;
 }
 
 function renderCard(item, { timeLabel, timeValue, categoryTag }) {
   const preview = (item.content || "").replace(/\s+/g, " ").trim().slice(0, 120);
   const time = formatTime(timeValue);
+  const editable = canEditNotes();
+  const favoriteLabel = item.favorite ? "取消收藏" : "收藏";
+  const favorite = editable
+    ? `<button type="button" class="diary-fav-btn${item.favorite ? " is-active" : ""}" data-action="favorite" title="${favoriteLabel}" aria-label="${favoriteLabel}">★</button>`
+    : favoriteBadge(item);
   return `
     <article class="diary-memo-card${item.favorite ? " is-favorite" : ""}" data-path="${escapeHtml(item.path)}" data-board="${escapeHtml(categoryTag)}">
       <div class="diary-memo-card__head">
-        <button type="button" class="diary-fav-btn${item.favorite ? " is-active" : ""}" data-action="favorite" title="${item.favorite ? "取消收藏" : "收藏"}" aria-label="${item.favorite ? "取消收藏" : "收藏"}">★</button>
+        ${favorite}
         <h3 class="diary-memo-card__title">${escapeHtml(item.title || "未命名")}</h3>
-        <span class="zone-tag">${escapeHtml(categoryTag)}</span>
+        ${editable ? `<span class="zone-tag">${escapeHtml(categoryTag)}</span>` : ""}
       </div>
       <p class="diary-memo-card__preview">${escapeHtml(preview)}${(item.content || "").length > 120 ? "…" : ""}</p>
       <div class="diary-memo-card__foot">
         <time class="muted" title="${escapeHtml(timeLabel)}">${escapeHtml(time)}</time>
         <div class="diary-memo-card__actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-action="open">打开</button>
-          ${canEditNotes() ? `<button type="button" class="btn btn-ghost btn-sm" data-action="edit">修改</button>` : ""}
-          ${canEditNotes() ? `<button type="button" class="btn btn-ghost btn-sm diary-btn-danger" data-action="delete">删除</button>` : ""}
+          <button type="button" class="btn btn-ghost btn-sm" data-action="open" aria-label="查看详情 ${escapeHtml(item.title || "未命名")}">${editable ? "打开" : "查看详情"}</button>
+          ${editable ? `<button type="button" class="btn btn-ghost btn-sm" data-action="edit">修改</button>` : ""}
+          ${editable ? `<button type="button" class="btn btn-ghost btn-sm diary-btn-danger" data-action="delete">删除</button>` : ""}
         </div>
       </div>
     </article>
   `;
 }
 
+function bindSearch(listId, render) {
+  const list = document.getElementById(listId);
+  const head = list.closest(".diary-list-section").querySelector(".diary-list__head");
+  const controls = document.getElementById("diary-search-template").content.cloneNode(true);
+  const input = controls.querySelector("input");
+  input.setAttribute("aria-label", `搜索${head.querySelector("h2").textContent}`);
+  input.setAttribute("aria-controls", listId);
+  input.addEventListener("input", () => {
+    if (listId === "tdlist-list") tdlistExpanded = false;
+    render();
+  });
+  head.append(controls);
+}
+
+function filterList(list, items, emptyText) {
+  const section = list.closest(".diary-list-section");
+  const query = section.querySelector("input[type=search]").value.trim().toLowerCase();
+  const category = section.querySelector("[data-filter][aria-pressed=true]")?.dataset.filter;
+  const matches = items.filter((item) => {
+    if (category && category !== "全部" && item.category !== category) return false;
+    if (!query) return true;
+    const date = item.plannedAt || item.updatedAt || item.createdAt;
+    return [item.title, item.content, item.todoType, item.category, date?.slice(0, 10), formatTime(date)]
+      .some((value) => value?.toLowerCase().includes(query));
+  });
+  section.querySelector(".diary-result-count").textContent =
+    matches.length === items.length ? `${items.length} 条` : `${matches.length} / ${items.length} 条`;
+  if (!matches.length) {
+    const message = items.length ? "没有匹配的记录，请调整搜索或筛选条件。" : emptyText;
+    list.innerHTML = `<p class="diary-empty muted">${escapeHtml(message)}</p>`;
+  }
+  return matches;
+}
+
 function renderList(listEl, items, emptyText, mapItem) {
   if (!listEl) return;
-  if (!items.length) {
-    listEl.innerHTML = `<p class="diary-empty muted">${escapeHtml(emptyText)}</p>`;
-    return;
-  }
-  listEl.innerHTML = items.map(mapItem).join("");
+  const matches = filterList(listEl, items, emptyText);
+  if (matches.length) listEl.innerHTML = matches.map(mapItem).join("");
 }
 
 function openDetail(item, { categoryLabel, metaExtra = "" }) {
@@ -143,7 +183,7 @@ function openDetail(item, { categoryLabel, metaExtra = "" }) {
   if (meta) {
     meta.innerHTML = `
       <span class="zone-tag">${escapeHtml(categoryLabel)}</span>
-      ${item.favorite ? '<span class="diary-fav-badge">★ 已收藏</span>' : ""}
+      ${favoriteBadge(item)}
       ${metaExtra}
       <time>更新 ${escapeHtml(formatTime(item.updatedAt || item.createdAt))}</time>
     `;
@@ -189,6 +229,7 @@ function bindBoardList(listId, getItems, refreshFn, options) {
     if (!item) return;
 
     const action = event.target.closest("[data-action]")?.dataset.action;
+    if (action !== "open" && !canEditNotes()) return;
     if (action === "favorite") {
       void handleToggleFavorite(item, refreshFn);
     } else if (action === "open") {
@@ -507,11 +548,10 @@ async function handleMemoSave() {
 }
 
 function renderMemoList() {
-  const filtered = filterCategory === "全部" ? memos : memos.filter((m) => m.category === filterCategory);
   renderList(
     document.getElementById("diary-memo-list"),
-    filtered,
-    "暂无备忘，在上方输入或说话后存入栏目。",
+    memos,
+    "暂无备忘。可以用文字或语音记录灵感。",
     (memo) => renderCard(memo, {
       timeLabel: "更新时间",
       timeValue: memo.updatedAt || memo.createdAt,
@@ -579,7 +619,7 @@ function renderPlanList() {
   renderList(
     document.getElementById("plan-list"),
     plans,
-    "暂无更新计划，在上方写入未来将要更新的内容。",
+    "暂无更新计划。写下准备更新的内容吧。",
     (plan) => renderCard(plan, {
       timeLabel: "计划时间",
       timeValue: plan.plannedAt || plan.updatedAt,
@@ -686,23 +726,21 @@ function renderTodoList() {
   const list = document.getElementById("tdlist-list");
   if (!list) return;
 
-  if (!todos.length) {
-    list.innerHTML = '<p class="diary-empty muted">暂无待办，在上方填写日期与事项后添加。</p>';
-    return;
-  }
+  const matches = filterList(list, todos, "暂无待办。选择日期，写下第一件要做的事吧。");
+  if (!matches.length) return;
 
-  const visible = todos.slice(0, TODO_VISIBLE_LIMIT);
-  const hidden = todos.slice(TODO_VISIBLE_LIMIT);
+  const visible = matches.slice(0, TODO_VISIBLE_LIMIT);
+  const hidden = matches.slice(TODO_VISIBLE_LIMIT);
   const visibleHtml = visible.map(renderTodoCard).join("");
 
   let foldHtml = "";
   if (hidden.length) {
     foldHtml = `
       <div class="diary-tdlist-fold${tdlistExpanded ? " is-open" : ""}">
-        <button type="button" class="btn btn-ghost diary-tdlist-fold__toggle" id="tdlist-fold-toggle" aria-expanded="${tdlistExpanded ? "true" : "false"}">
+        <button type="button" class="btn btn-ghost diary-tdlist-fold__toggle" id="tdlist-fold-toggle" aria-controls="tdlist-extra" aria-expanded="${tdlistExpanded ? "true" : "false"}">
           ${tdlistExpanded ? `收起其余 ${hidden.length} 条` : `展开其余 ${hidden.length} 条`}
         </button>
-        <div class="diary-tdlist-fold__body" ${tdlistExpanded ? "" : "hidden"}>
+        <div class="diary-tdlist-fold__body" id="tdlist-extra" ${tdlistExpanded ? "" : "hidden"}>
           ${hidden.map(renderTodoCard).join("")}
         </div>
       </div>
@@ -802,7 +840,7 @@ function renderAnnounceList() {
   renderList(
     document.getElementById("announce-list"),
     announcements,
-    "暂无更新公告，发布后将在首页展示。",
+    canEditNotes() ? "暂无更新公告，发布后将在首页展示。" : "暂无更新公告。",
     (item) => renderCard(item, {
       timeLabel: "发布时间",
       timeValue: item.updatedAt || item.createdAt,
@@ -889,12 +927,10 @@ function renderMoodList() {
   const list = document.getElementById("mood-list");
   if (!list) return;
 
-  if (!moods.length) {
-    list.innerHTML = '<p class="diary-empty muted">还没有心情贴，在上方写一句吧。</p>';
-    return;
-  }
+  const matches = filterList(list, moods, canEditNotes() ? "还没有心情贴，写一句吧。" : "暂无心情贴。");
+  if (!matches.length) return;
 
-  list.innerHTML = moods
+  list.innerHTML = matches
     .map((mood) => {
       const time = formatTime(mood.createdAt || mood.updatedAt);
       return `
@@ -947,11 +983,10 @@ async function handleMoodFeature(mood) {
   }
 }
 
-function bindEvents() {
-  document.querySelectorAll("[data-diary-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => switchPanel(btn.dataset.diaryTab || "memo"));
-  });
-
+function bindEditorEvents() {
+  bindSearch("tdlist-list", renderTodoList);
+  bindSearch("diary-memo-list", renderMemoList);
+  bindSearch("plan-list", renderPlanList);
   document.getElementById("diary-composer-input")?.addEventListener("input", refreshLivePreview);
   document.getElementById("diary-mic-toggle")?.addEventListener("click", toggleMic);
   document.getElementById("diary-save-btn")?.addEventListener("click", () => void handleMemoSave());
@@ -1008,9 +1043,9 @@ function bindEvents() {
   document.getElementById("diary-filter-bar")?.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-filter]");
     if (!btn) return;
-    filterCategory = btn.dataset.filter || "全部";
     document.querySelectorAll("#diary-filter-bar [data-filter]").forEach((el) => {
-      el.classList.toggle("is-active", el.dataset.filter === filterCategory);
+      el.classList.toggle("is-active", el === btn);
+      el.setAttribute("aria-pressed", String(el === btn));
     });
     renderMemoList();
   });
@@ -1040,6 +1075,29 @@ function bindEvents() {
     onEdit: handlePlanEdit,
     onDelete: (plan) => { if (editingPlan?.path === plan.path) resetPlanComposer(); },
   });
+}
+
+function bindReaderEvents() {
+  bindSearch("announce-list", renderAnnounceList);
+  bindSearch("mood-list", renderMoodList);
+  const tabs = [...document.querySelectorAll("[data-diary-tab]")].filter(
+    (btn) => canEditNotes() || !btn.classList.contains("local-only"),
+  );
+  tabs.forEach((btn, index) => {
+    btn.addEventListener("click", () => switchPanel(btn.dataset.diaryTab));
+    btn.addEventListener("keydown", (event) => {
+      const next = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      switchPanel(tabs[next].dataset.diaryTab);
+      tabs[next].focus();
+    });
+  });
 
   bindBoardList("announce-list", () => announcements, refreshAnnounceList, {
     detail: (item) => ({
@@ -1057,11 +1115,20 @@ function bindEvents() {
 
 export async function initMouseDiary() {
   const root = document.getElementById("diary-workspace");
-  if (!root) return;
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = "1";
 
-  await detectDiaryStorage();
-  const modeEl = document.getElementById("diary-storage-mode");
-  if (modeEl) modeEl.textContent = storageModeLabel(getDiaryStorageMode());
+  bindReaderEvents();
+  const defaultTab = canEditNotes() ? "tdlist" : "announce";
+  switchPanel(window.location.hash === "#mood" ? "mood" : defaultTab);
+  if (!canEditNotes()) {
+    await Promise.all([refreshAnnounceList(), refreshMoodList()]);
+    return;
+  }
+
+  // SPA 重新进入时表单已替换，不能沿用上一次的编辑目标。
+  editingMemo = editingPlan = editingTodo = editingAnnounce = editingMood = null;
+  tdlistExpanded = false;
 
   const planDate = document.getElementById("plan-date-input");
   if (planDate && !planDate.value) planDate.value = defaultPlannedInputValue();
@@ -1069,26 +1136,20 @@ export async function initMouseDiary() {
   const todoDate = document.getElementById("tdlist-date-input");
   if (todoDate && !todoDate.value) todoDate.value = defaultTodoDateValue();
 
-  if (!canEditNotes()) {
-    root.querySelectorAll("textarea, input:not([type=checkbox])").forEach((el) => {
-      if (el.id !== "plan-date-input" && el.id !== "tdlist-date-input") el.setAttribute("readonly", "readonly");
-    });
-    root.querySelectorAll("button[id$='-save-btn']").forEach((btn) => btn.setAttribute("disabled", "disabled"));
-    document.getElementById("diary-mic-toggle")?.setAttribute("disabled", "disabled");
-    document.getElementById("tdlist-type-input")?.setAttribute("disabled", "disabled");
-  } else {
-    const micHint = describeMicEnvironment();
-    const micBtn = document.getElementById("diary-mic-toggle");
-    if (micHint && micBtn) {
-      micBtn.title = micHint;
-      setStatus("diary-status", micHint);
-    }
+  const micHint = describeMicEnvironment();
+  const micBtn = document.getElementById("diary-mic-toggle");
+  if (micHint && micBtn) {
+    micBtn.title = micHint;
+    setStatus("diary-status", micHint);
   }
 
-  bindEvents();
-  switchPanel("tdlist");
+  bindEditorEvents();
   refreshLivePreview();
   updateMoodCharCount();
+  await detectDiaryStorage();
+  if (!root.isConnected) return;
+  const modeEl = document.getElementById("diary-storage-mode");
+  if (modeEl) modeEl.textContent = storageModeLabel(getDiaryStorageMode());
   await Promise.all([
     refreshMemoList(),
     refreshTodoList(),

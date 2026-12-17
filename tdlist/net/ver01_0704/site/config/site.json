@@ -1,12 +1,12 @@
 {
   "meta": {
     "title": "鼠窝",
-    "subtitle": "课程 · 智能体试验 · 虚拟编曲 · 鼠の事件簿",
+    "subtitle": "课程 · 智能体 · 编曲 · 事件簿",
     "author": "鼠窝",
     "callSign": "",
     "localBrand": "Alstr（Call Sign ☘ VLinv）",
     "publishedBrand": "鼠窝",
-    "version": "0.12.0",
+    "version": "1.01.0",
     "build": "ver01_0704",
     "language": "zh-CN",
     "created": "2026-07-04"
@@ -52,24 +52,22 @@
     },
     {
       "id": "agent-lab",
-      "label": "智能体试验",
+      "label": "智能体",
       "icon": "static/icons/flower-agent.svg",
       "contentType": "agent",
-      "contentDir": "content/agent-lab",
-      "description": "AI agent 的一些研究与小成品。"
+      "contentDir": "content/agent-lab"
     },
     {
       "id": "virtual-arrange",
-      "label": "虚拟编曲",
+      "label": "编曲",
       "icon": "static/icons/flower-arrange.svg",
       "contentType": "voice",
       "contentDir": "content/virtual-arrange",
-      "description": "术曲初稿与编曲小工具试验区。",
-      "planned": true
+      "description": "钢琴键盘、音频和曲谱。"
     },
     {
       "id": "mouse-diary",
-      "label": "鼠の事件簿",
+      "label": "事件簿",
       "icon": "static/icons/flower-world.svg",
       "contentType": "markdown",
       "contentDir": "content/mouse-diary",
@@ -86,10 +84,9 @@
   "navigation": [
     { "id": "home", "label": "首页" },
     { "id": "course", "label": "课程" },
-    { "id": "agent-lab", "label": "智能体试验" },
-    { "id": "virtual-arrange", "label": "虚拟编曲" },
-    { "id": "mouse-diary", "label": "鼠の事件簿" },
-    { "id": "sync", "label": "同步", "href": "#sync" }
+    { "id": "agent-lab", "label": "智能体" },
+    { "id": "virtual-arrange", "label": "编曲" },
+    { "id": "mouse-diary", "label": "事件簿" }
   ],
   "github": {
     "pagesBranch": "main",

@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="虚拟编曲 — 鼠窝">
-  <title>虚拟编曲 · 鼠窝</title>
+  <meta name="description" content="编曲作品、音频与曲谱，附可演奏的钢琴键盘。">
+  <title>编曲 · 鼠窝</title>
     <link rel="icon" href="../static/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../static/icons/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="../static/icons/favicon.png">
-  <link rel="stylesheet" href="../css/style.css?v=20260717c">
+  <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
   <div class="page-bg" aria-hidden="true">
@@ -20,14 +20,14 @@
     <nav class="nav" aria-label="主导航">
       <a class="nav-brand" href="../index.html">
         <span class="nav-brand-text"><span class="local-only">Alstr<span class="call-sign">（Call Sign ☘ VLinv）</span></span><span class="published-only">鼠窝</span></span>
-        <span class="nav-version">v0.12.0</span>
+        <span class="nav-version">v1.01.0</span>
       </a>
       <ul class="nav-links" id="nav-links">
         <li><a href="../index.html">首页</a></li>
         <li><a href="course.html">课程</a></li>
-        <li><a href="agent-lab.html">智能体试验</a></li>
-        <li><a href="virtual-arrange.html" class="is-active">虚拟编曲</a></li>
-        <li><a href="mouse-diary.html">鼠の事件簿</a></li>
+        <li><a href="agent-lab.html">智能体</a></li>
+        <li><a href="virtual-arrange.html" class="is-active">编曲</a></li>
+        <li><a href="mouse-diary.html">事件簿</a></li>
       </ul>
       <div class="nav-actions">
         <button class="btn-icon btn-icon--trail is-active" id="cursor-trail-toggle" type="button" aria-label="关闭红叶李拖尾效果" aria-pressed="true" title="红叶李拖尾：开">✿</button>
@@ -36,62 +36,83 @@
     </nav>
   </header>
 
-  <main class="main-layout module-page">
+  <main class="main-layout module-page arrange-page">
     <nav class="breadcrumb" aria-label="面包屑">
       <a href="../index.html">首页</a>
       <span aria-hidden="true">/</span>
-      <span>虚拟编曲</span>
+      <span>编曲</span>
     </nav>
 
     <header class="module-header module-header--arrange">
       <span class="module-icon" aria-hidden="true"><img class="flower-icon flower-icon--lg" src="../static/icons/flower-arrange.svg" alt=""></span>
       <div>
-        <h1>虚拟编曲</h1>
-        <div class="module-intro-notes">
-          <p>☘ 此页用于存储一些虚拟编曲试验品</p>
-          <p>☘ 包括但不限于一些小工具和半成品的lyrics</p>
-        </div>
+        <h1>编曲</h1>
+        <p>听一段旋律，翻一页曲谱。</p>
       </div>
+      <button type="button" class="btn btn-primary local-only" id="arrange-compose" aria-expanded="false" aria-controls="arrange-editor">＋ 发作品</button>
     </header>
 
-    <section class="module-section published-only zone-lock-panel" aria-label="分区解锁">
-      <div class="zone-lock-card">
-        <h2 class="zone-lock-title">此区上锁了喵</h2>
-        <p class="zone-lock-desc">输入密码：问鼠，或者自己破译</p>
-        <form class="zone-lock-form">
-          <label class="zone-lock-field">
-            <span class="visually-hidden">密码</span>
-            <input type="password" class="zone-lock-input diary-input" autocomplete="current-password" placeholder="输入分区密码">
-          </label>
-          <button type="submit" class="btn btn-primary">解锁</button>
-        </form>
-        <p class="zone-lock-status muted" role="status" aria-live="polite"></p>
+    <form class="arrange-panel local-only" id="arrange-editor" hidden>
+      <label class="arrange-field">
+        <span>作品标题</span>
+        <input name="title" maxlength="100" placeholder="给这段音乐取个名字" required>
+      </label>
+      <label class="arrange-field">
+        <span>创作笔记 <small>选填</small></span>
+        <textarea name="content" rows="3" maxlength="5000" placeholder="写下灵感、和弦或演奏提示…"></textarea>
+      </label>
+      <div class="arrange-files">
+        <label class="arrange-field">
+          <span>音频 <small>MP3、WAV、M4A、FLAC、OGG</small></span>
+          <input type="file" name="audio" accept=".mp3,.wav,.m4a,.flac,.ogg">
+        </label>
+        <label class="arrange-field">
+          <span>曲谱 <small>PDF、PNG、JPG、WebP，可多选</small></span>
+          <input type="file" name="scores" accept=".pdf,.png,.jpg,.jpeg,.webp" multiple>
+        </label>
+      </div>
+      <p class="arrange-meta">至少添加一份音频或曲谱，合计不超过 50 MB。</p>
+      <div id="arrange-attachments"></div>
+      <div class="arrange-tools">
+        <span id="arrange-storage" class="arrange-meta"></span>
+        <div>
+          <button class="btn btn-ghost" type="reset">清空</button>
+          <button class="btn btn-primary" type="submit" disabled>发布作品</button>
+        </div>
+      </div>
+    </form>
+    <p id="arrange-status" role="status"></p>
+
+    <details class="arrange-panel arrange-piano" open>
+      <summary>
+        <svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="1" y="1" width="20" height="16" rx="3"/>
+          <path d="M6 1v16M11 1v16M16 1v16M5 1v8h2V1m8 0v8h2V1" stroke-linejoin="round"/>
+        </svg>
+        钢琴键盘
+        <span class="arrange-meta">C3 – C6</span>
+      </summary>
+      <div class="piano-module-body is-loading" id="keyboard-piano" aria-label="钢琴键盘"></div>
+    </details>
+
+    <section class="arrange-stream" aria-labelledby="arrange-stream-title">
+      <h2 id="arrange-stream-title">作品动态 <span id="arrange-count" class="arrange-meta"></span></h2>
+      <div id="arrange-posts">
+        <p class="arrange-panel arrange-empty">正在读取作品…</p>
       </div>
     </section>
 
-    <div class="zone-gated-content">
-      <section class="module-section arrange-showcase" aria-label="编曲试验品展示">
-        <div class="arrange-showcase-shell">
-          <div class="arrange-showcase-head">
-            <span class="arrange-showcase-badge">展示</span>
-            <h2 class="arrange-showcase-title">编曲试验品展示</h2>
-          </div>
-          <div class="arrange-showcase-body">
-            <p class="arrange-showcase-placeholder">待填入</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="module-section arrange-instruments">
-        <div class="piano-module-body is-loading" id="keyboard-piano" aria-label="钢琴键盘"></div>
-        <div class="piano-module-body is-loading" id="keyboard-guitar" aria-label="吉他键盘"></div>
-        <div class="piano-module-body is-loading" id="drum-kit" aria-label="鼓组"></div>
-      </section>
-    </div>
+    <dialog id="arrange-viewer" aria-labelledby="arrange-viewer-name">
+      <div class="arrange-tools">
+        <strong id="arrange-viewer-name"></strong>
+        <button type="button" class="btn-icon" aria-label="关闭预览">×</button>
+      </div>
+      <div id="arrange-viewer-body"></div>
+    </dialog>
   </main>
 
   <footer class="site-footer">
-    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v0.12.0</span><span class="published-only">© 2026 鼠窝 · v0.12.0</span></p>
+    <p><span class="local-only">© 2026 Alstr（Call Sign ☘ VLinv）· v1.01.0</span><span class="published-only">© 2026 鼠窝 · v1.01.0</span></p>
   </footer>
 
   <script src="../js/boot.js" data-page="virtual-arrange"></script>
