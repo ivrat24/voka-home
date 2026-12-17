@@ -1,0 +1,46 @@
+/* Independent hangings on the shared header, clear of the brand and controls. */
+@media screen {
+  .site-header::before, .site-header::after {
+    content: "";
+    --edge: .25rem;
+    position: absolute;
+    top: 0;
+    width: min(3.8vw, 2.25rem);
+    aspect-ratio: 3 / 4;
+    pointer-events: none;
+    background: center top / contain no-repeat;
+  }
+  .site-header::before {
+    left: var(--edge);
+    background-image: url("../static/icons/christmas-hat.svg");
+  }
+  .site-header::after {
+    right: var(--edge);
+    background-image: url("../static/icons/christmas-tree.svg");
+  }
+}
+
+@media screen and (min-width: 1180px) {
+  .site-header::before, .site-header::after {
+    --edge: clamp(.25rem, (100% - var(--page-max) - 100px) / 4, 2.75rem);
+    width: clamp(60px, (100% - var(--page-max)) / 2, 90px);
+    top: 100%;
+    filter: drop-shadow(0 3px 4px #2c193742);
+  }
+}
+
+@media screen and (max-width: 795px) {
+  .site-header::before { content: none; }
+  .site-header::after {
+    width: 2.4rem;
+    left: calc(50% - 1.5rem);
+    right: auto;
+  }
+}
+
+@media screen and (max-width: 355px) {
+  .site-header::after {
+    width: 2rem;
+    left: calc(50% - 2.4rem);
+  }
+}

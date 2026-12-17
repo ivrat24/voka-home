@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128" fill="none">
+  <defs>
+    <path id="cap" d="M17 78Q19 65 26 49Q32 33 43 34Q66 34 78 80L30 87Z"/>
+    <path id="fur" d="M26 76Q31 70 41 73Q49 69 56 72Q65 69 71 73Q83 71 85 81Q91 91 82 97Q76 102 68 99Q61 103 52 100Q44 103 36 100Q26 104 22 96Q15 90 20 82Z"/>
+    <path id="shine" d="M0-8Q1-1 6 0Q1 1 0 8Q-1 1-6 0Q-1-1 0-8" fill="#ffdd83" stroke="#fff4d8"/>
+  </defs>
+  <path d="M48 0V36" stroke="#ecb15d" stroke-width="2"/>
+  <use href="#shine" x="19" y="41"/>
+  <use href="#shine" x="78" y="25"/>
+  <use href="#shine" x="28" y="115"/>
+  <g transform="rotate(12 48 68)" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#fffaf0" stroke-width="7" fill="#fffaf0">
+      <use href="#cap"/><use href="#fur"/><circle cx="16" cy="78" r="11"/>
+    </g>
+    <g stroke="#60394b" stroke-width="2.2">
+      <use href="#cap" fill="#f05564"/>
+      <path fill="#c62a50" stroke="none" d="M18 76L32 53Q37 73 74 65L78 79L26 84Z"/>
+      <path d="M31 54L26 75"/>
+      <path d="M41 40Q50 39 57 47" stroke="#ffac99" stroke-width="4"/>
+      <use href="#fur" fill="#fffaf0"/>
+      <circle cx="16" cy="78" r="11" fill="#fffaf0"/>
+      <path fill="#e5dcef" stroke="none" d="M23 89Q48 98 84 89Q82 98 68 96Q61 100 52 97Q42 100 36 97Q24 100 23 89M8 78Q15 84 24 79Q21 87 15 86Q10 86 8 78"/>
+      <path fill="#62bc96" d="M64 74Q52 72 51 62Q64 59 64 74ZM66 74Q64 60 75 56Q81 70 66 74Z"/>
+      <circle cx="66" cy="74" r="5" fill="#ffd065"/>
+    </g>
+  </g>
+</svg>

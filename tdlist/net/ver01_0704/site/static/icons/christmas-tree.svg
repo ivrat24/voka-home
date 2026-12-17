@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128" fill="none">
+  <defs>
+    <path id="fir" d="M48 29Q43 29 38 39L25 55Q21 61 32 62L18 79Q14 86 26 86L13 101Q8 110 28 110Q37 115 48 111Q59 115 68 110Q88 110 83 101L70 86Q82 86 78 79L64 62Q75 61 71 55L58 39Q53 29 48 29Z"/>
+    <path id="tip" d="M45 18Q48 12 51 18L54 24L61 25Q67 26 62 31L57 36L58 43Q59 48 54 46L48 43L42 46Q37 48 38 43L39 36L34 31Q29 26 35 25L42 24Z"/>
+    <path id="glint" d="M0-8Q1-1 6 0Q1 1 0 8Q-1 1-6 0Q-1-1 0-8" fill="#ffdd83" stroke="#fff4d8"/>
+  </defs>
+  <path d="M48 0V21" stroke="#ecb15d" stroke-width="2"/>
+  <use href="#glint" x="14" y="47"/>
+  <use href="#glint" x="83" y="60"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <g fill="#fffaf0" stroke="#fffaf0" stroke-width="7">
+      <rect x="40" y="104" width="16" height="16" rx="4"/>
+      <use href="#fir"/>
+      <use href="#tip"/>
+    </g>
+    <g stroke="#60394b" stroke-width="2.2">
+      <rect x="40" y="104" width="16" height="16" fill="#d88760" rx="4"/>
+      <use href="#fir" fill="#67c3a3"/>
+      <path d="M15 101Q25 105 32 101Q48 107 64 101Q71 105 81 101Q86 109 68 109Q59 114 48 110Q37 114 28 109Q10 109 15 101Z" fill="#fff9eb" stroke="none"/>
+      <path d="M32 62Q48 68 64 62M26 86Q48 92 70 86" stroke="#38897d" stroke-width="3"/>
+      <path d="M26 56Q30 54 38 58T56 57Q63 54 70 56Q72 62 60 62Q55 67 46 63Q38 66 33 62Q23 61 26 56Z" fill="#fff9eb" stroke="none"/>
+      <use href="#tip" fill="#ffcf65"/>
+      <path d="M45 26L48 21M38 29L41 29" stroke="#fff6ce" stroke-width="3"/>
+      <g fill="#ff6c77" stroke-width="1.6">
+        <circle cx="31" cy="58" r="4.5"/>
+        <circle cx="70" cy="84" r="4.5"/>
+        <circle cx="30" cy="95" r="4.5"/>
+      </g>
+      <g fill="#ffda7c" stroke-width="1.4">
+        <circle cx="59" cy="52" r="3.5"/>
+        <circle cx="54" cy="96" r="3.5"/>
+      </g>
+      <path d="M35 75q3-7 6 0m14 0q3-7 6 0M45 78q3 5 6 0" stroke-width="2.6"/>
+    </g>
+    <path d="M31 80h5m24 0h5" stroke="#ffaba3" stroke-width="4.5"/>
+  </g>
+</svg>

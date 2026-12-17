@@ -16,7 +16,7 @@
   var moduleSrc = script.getAttribute("data-module");
   var bundleSrc = script.getAttribute("data-bundle") || "site-offline.bundle.js";
   // Bump when shipping reader-visible JS/CSS so Pages visitors skip stale module cache.
-  var assetVersion = script.getAttribute("data-asset-version") || "1.01.0-4";
+  var assetVersion = script.getAttribute("data-asset-version") || "1.01.0-5";
 
   function withVersion(url) {
     try {
@@ -63,6 +63,17 @@
   }
 
   registerOfflineSiteRoot();
+
+  // Only load this year's decorations during the holiday, including on file://.
+  var now = Date.now();
+  var holidayEnd = Date.parse("2026-12-26T00:00:00+08:00");
+  if (now >= Date.parse("2026-12-18T00:00:00+08:00") && now < holidayEnd) {
+    var holiday = document.createElement("link");
+    holiday.rel = "stylesheet";
+    holiday.href = withVersion("../css/christmas.css");
+    document.head.appendChild(holiday);
+    setTimeout(function () { holiday.remove(); }, holidayEnd - now);
+  }
 
   // Load once outside the SPA's replaceable content, including on file:// pages.
   appendScript({ src: withVersion("angelina.js") });
