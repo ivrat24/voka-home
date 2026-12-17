@@ -6,7 +6,6 @@ import {
   initTheme,
   initSiteHeaderOffset,
   loadSiteConfig,
-  refreshSiteHeaderOffset,
   updateNavActive,
 } from "./layout.js";
 import { initMusicPlayer, refreshHeroNowPlaying } from "./music-player.js";
@@ -17,7 +16,6 @@ import { initSpaNavigation } from "./spa-nav.js";
 
 let siteConfig = null;
 let shellReady = false;
-let live2dShellPromise = null;
 
 export async function bootstrap(pageId) {
   applySiteAccessMode();
@@ -57,24 +55,6 @@ async function ensureShell() {
   initSpaNavigation(async (nextPageId, context) => {
     await enterPage(nextPageId, context);
   });
-
-  // Live2D（pixi/cubism 体积大）等首屏「加载中」内容完成后再拉，避免抢带宽
-}
-
-function ensureLive2DShell() {
-  if (!live2dShellPromise) {
-    live2dShellPromise = (async () => {
-      const { mountLive2DNav, loadLive2DPet } = await import("./live2d-settings.js");
-      mountLive2DNav();
-      refreshSiteHeaderOffset();
-      await loadLive2DPet(getSiteBasePath());
-      refreshSiteHeaderOffset();
-    })().catch((error) => {
-      console.warn("[Live2D] 设置初始化失败:", error);
-      live2dShellPromise = null;
-    });
-  }
-  return live2dShellPromise;
 }
 
 function waitForDomPaint() {
@@ -94,21 +74,6 @@ async function mountArrangeInstruments() {
     initArrangeInstruments();
   } catch (error) {
     console.warn("[Arrange] 乐器模块初始化失败:", error);
-  }
-}
-
-async function refreshShellLive2D() {
-  try {
-    const { mountLive2DNav } = await import("./live2d-settings.js");
-    const { isLive2DPetReady, refreshLive2DPetLayout } = await import("./live2d-pet.js");
-    mountLive2DNav();
-    refreshSiteHeaderOffset();
-    await ensureLive2DShell();
-    if (isLive2DPetReady()) {
-      refreshLive2DPetLayout();
-    }
-  } catch (error) {
-    console.warn("[Live2D] 桌宠刷新失败:", error);
   }
 }
 
@@ -164,8 +129,6 @@ async function enterPage(pageId, context = {}) {
     const { initMouseDiary } = await import("./mouse-diary.js");
     await initMouseDiary();
   }
-
-  void refreshShellLive2D();
 }
 
 function ensureHomeExtras(doc) {

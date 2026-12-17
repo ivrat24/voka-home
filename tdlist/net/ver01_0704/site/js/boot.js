@@ -13,10 +13,10 @@
   })();
 
   var pageId = script.getAttribute("data-page") || "home";
-  var moduleSrc = script.getAttribute("data-module") || "main.js";
+  var moduleSrc = script.getAttribute("data-module");
   var bundleSrc = script.getAttribute("data-bundle") || "site-offline.bundle.js";
   // Bump when shipping reader-visible JS/CSS so Pages visitors skip stale module cache.
-  var assetVersion = script.getAttribute("data-asset-version") || "1.01.0";
+  var assetVersion = script.getAttribute("data-asset-version") || "1.01.0-1";
 
   function withVersion(url) {
     try {
@@ -82,12 +82,12 @@
     return;
   }
 
-  if (pageId === "home") {
+  if (pageId === "home" && moduleSrc) {
     appendScript({ type: "module", src: withVersion(new URL(moduleSrc, script.src).href) });
     return;
   }
 
-  // Load bootstrap with cache-bust so subsequent module graph picks up newer files after deploy.
+  // Use the same versioned bootstrap on the home page and all other pages.
   var bootstrapUrl = withVersion(new URL("bootstrap.js", script.src).href);
   appendScript({
     type: "module",

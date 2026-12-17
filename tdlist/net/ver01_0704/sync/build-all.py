@@ -14,7 +14,6 @@ STEPS = [
     "build-playlist.py",
     "build-site-data.py",
     "build-music-inline.py",
-    "build-live2d-inline.py",
     "build-offline-bundle.py",
 ]
 

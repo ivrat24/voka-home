@@ -59,7 +59,6 @@
     }
   ],
   "vokaExtensions": {
-    "live2d": { "enabled": false, "planned": true },
     "aiAgent": { "enabled": false, "planned": true },
     "taskBoard": { "enabled": false, "planned": true },
     "githubSync": { "enabled": true },

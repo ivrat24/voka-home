@@ -93,10 +93,6 @@ export const SITE_DATA = {
       }
     ],
     "vokaExtensions": {
-      "live2d": {
-        "enabled": false,
-        "planned": true
-      },
       "aiAgent": {
         "enabled": false,
         "planned": true

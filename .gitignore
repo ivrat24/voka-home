@@ -1,10 +1,9 @@
-# N.E.K.O. / Live2D 等原始资源体积大，不纳入版本控制与 GitHub 上传
+# 大型原始资源不纳入版本控制与 GitHub 上传
 raw_src/
 
 # 本地构建产物 / 依赖（GitHub Pages 不需要）
 tdlist/net/ver01_0704/sync/node_modules/
 tdlist/net/ver01_0704/.venv-rl-course/
-tdlist/net/ver01_0704/site/js/live2d-inline.js
 tdlist/net/ver01_0704/site/js/site-offline.bundle.js
 
 # Pages 发布整个 site 目录。事件簿仅跟踪公开说明、公告及导出的公开数据。
