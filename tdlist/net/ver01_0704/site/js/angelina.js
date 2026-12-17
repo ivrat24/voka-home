@@ -93,7 +93,7 @@
   button.addEventListener("click", () => {
     if (greetingStart !== null) return;
     greetingStart = performance.now();
-    bubble.textContent = "你好呀，博士！";
+    bubble.textContent = "你好呀，鼠";
     voice.play().catch(() => {}); // The visual greeting also works with sound blocked.
     resume();
   });
