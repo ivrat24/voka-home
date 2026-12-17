@@ -105,7 +105,15 @@ function favoriteBadge(item) {
 }
 
 function renderCard(item, { timeLabel, timeValue, categoryTag }) {
-  const preview = (item.content || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  let preview = (item.content || "").trim();
+  if (item.category === ANNOUNCE_CATEGORY) {
+    const lines = preview.split(/\r?\n/);
+    if (lines[0].trim() === item.title) lines.shift();
+    preview = lines.join("\n").trim();
+  } else {
+    preview = preview.replace(/\s+/g, " ");
+  }
+  if (preview.length > 120) preview = preview.slice(0, 120) + "…";
   const time = formatTime(timeValue);
   const editable = canEditNotes();
   const favoriteLabel = item.favorite ? "取消收藏" : "收藏";
@@ -119,7 +127,7 @@ function renderCard(item, { timeLabel, timeValue, categoryTag }) {
         <h3 class="diary-memo-card__title">${escapeHtml(item.title || "未命名")}</h3>
         ${editable ? `<span class="zone-tag">${escapeHtml(categoryTag)}</span>` : ""}
       </div>
-      <p class="diary-memo-card__preview">${escapeHtml(preview)}${(item.content || "").length > 120 ? "…" : ""}</p>
+      ${preview ? `<p class="diary-memo-card__preview">${escapeHtml(preview)}</p>` : ""}
       <div class="diary-memo-card__foot">
         <time class="muted" title="${escapeHtml(timeLabel)}">${escapeHtml(time)}</time>
         <div class="diary-memo-card__actions">

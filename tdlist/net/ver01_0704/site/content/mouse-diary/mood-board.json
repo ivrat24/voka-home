@@ -1,4 +1,15 @@
 {
-  "generatedAt": "2026-09-28T14:58:02",
-  "mood": null
+  "generatedAt": "2026-12-18T06:20:54",
+  "mood": {
+    "id": "mood-20261218",
+    "path": "心情贴/20261218-062021-心情贴.md",
+    "title": "心情贴 12-18 06:20",
+    "category": "心情贴",
+    "favorite": false,
+    "featured": false,
+    "plannedAt": "",
+    "createdAt": "2026-12-18T06:20:21+08:00",
+    "updatedAt": "2026-12-18T06:20:21+08:00",
+    "content": "早点休息，天天开心~"
+  }
 }

@@ -1,29 +1,29 @@
 {
-  "generatedAt": "2026-09-28T14:58:02",
+  "generatedAt": "2026-12-18T06:20:54",
   "announcements": [
     {
-      "id": "announce-beta-round3-20260927",
-      "path": "更新公告/20260927-225000-第三轮内测开始喵.md",
-      "title": "第三轮内测开始喵~",
+      "id": "announce-beta-round4-20261218",
+      "path": "更新公告/20261218-062020-第四次内测启动.md",
+      "title": "第四次内测启动！",
       "category": "更新公告",
       "favorite": true,
       "featured": false,
       "plannedAt": "",
-      "createdAt": "2026-09-27T22:52:00+08:00",
-      "updatedAt": "2026-09-28T14:58:01+08:00",
-      "content": "第三轮内测开始喵~\n如有问题请直接找鼠喵~"
+      "createdAt": "2026-12-18T06:20:20+08:00",
+      "updatedAt": "2026-12-18T06:20:20+08:00",
+      "content": "第四次内测启动！"
     },
     {
-      "id": "announce-ciallo-20260927",
-      "path": "更新公告/20260927-225100-Ciallo.md",
-      "title": "Ciallo～(∠・ω< )⌒★",
+      "id": "announce-hello-20261218",
+      "path": "更新公告/20261218-062019-你好人类.md",
+      "title": "你好，人类~",
       "category": "更新公告",
       "favorite": true,
       "featured": false,
       "plannedAt": "",
-      "createdAt": "2026-09-27T22:51:00+08:00",
-      "updatedAt": "2026-09-27T22:51:00+08:00",
-      "content": "Ciallo～(∠・ω< )⌒★"
+      "createdAt": "2026-12-18T06:20:19+08:00",
+      "updatedAt": "2026-12-18T06:20:19+08:00",
+      "content": "你好，人类~\nCiallo～(∠・ω< )⌒★"
     }
   ]
 }

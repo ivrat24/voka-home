@@ -199,6 +199,10 @@
   line-height: 1.65;
 }
 
+#announce-list .diary-memo-card__preview {
+  white-space: pre-line;
+}
+
 .diary-page .diary-memo-card__foot,
 .diary-page .diary-mood-card__actions {
   flex-wrap: wrap;
