@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 160" fill="none">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#ffe5ac" stop-opacity=".74"/>
+      <stop offset=".24" stop-color="#ffb6ac" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#b59aff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#ddc6ff" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#9886ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="trail">
+      <stop stop-color="#fff2c2"/>
+      <stop offset="1" stop-color="#ffb3d6" stop-opacity="0"/>
+    </linearGradient>
+    <path id="star" d="M0-18Q1-1 14 0Q1 1 0 18Q-1 1-14 0Q-1-1 0-18" fill="#fff4cc"/>
+  </defs>
+  <ellipse cx="413" cy="105" rx="190" ry="100" fill="url(#halo)"/>
+  <ellipse cx="413" cy="112" rx="215" ry="46" fill="url(#water)"/>
+  <g stroke="#eedfff" stroke-width=".9">
+    <ellipse cx="413" cy="111" rx="195" ry="40" opacity=".22"/>
+    <ellipse cx="413" cy="111" rx="142" ry="30" opacity=".35"/>
+    <ellipse cx="413" cy="111" rx="102" ry="20" opacity=".55"/>
+    <ellipse cx="413" cy="111" rx="58" ry="11" opacity=".8"/>
+    <ellipse cx="413" cy="111" rx="28" ry="4" fill="#fff2b4" opacity=".8"/>
+  </g>
+  <path d="M410 82Q434 41 557-14Q454 39 416 82" fill="url(#trail)" opacity=".9"/>
+  <circle cx="413" cy="80" r="58" fill="url(#halo)"/>
+  <use href="#star" transform="translate(413 80) scale(1.45)"/>
+  <use href="#star" transform="translate(391 64) scale(.4)"/>
+  <use href="#star" transform="translate(443 85) scale(.48)"/>
+  <use href="#star" transform="translate(328 127) scale(.42)"/>
+  <use href="#star" transform="translate(530 101) scale(.54)"/>
+  <use href="#star" transform="translate(165 80) scale(.45)"/>
+  <use href="#star" transform="translate(254 27) scale(.6)"/>
+  <use href="#star" transform="translate(555 47) scale(.33)"/>
+  <g fill="#f7eaff">
+    <circle cx="48" cy="93" r="1"/><circle cx="99" cy="31" r="1.4"/>
+    <circle cx="134" cy="52" r="1"/><circle cx="186" cy="120" r="1"/>
+    <circle cx="212" cy="55" r="1.4"/><circle cx="260" cy="106" r="1.2"/>
+    <circle cx="287" cy="44" r="1"/><circle cx="322" cy="21" r="1.2"/>
+    <circle cx="352" cy="54" r="1.9"/><circle cx="402" cy="19" r=".9"/>
+    <circle cx="479" cy="133" r="1.8"/><circle cx="499" cy="66" r="1.7"/>
+    <circle cx="581" cy="87" r="1.3"/><circle cx="570" cy="19" r="1.1"/>
+  </g>
+</svg>

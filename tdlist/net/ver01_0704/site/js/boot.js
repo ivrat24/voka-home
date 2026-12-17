@@ -16,7 +16,7 @@
   var moduleSrc = script.getAttribute("data-module");
   var bundleSrc = script.getAttribute("data-bundle") || "site-offline.bundle.js";
   // Bump when shipping reader-visible JS/CSS so Pages visitors skip stale module cache.
-  var assetVersion = script.getAttribute("data-asset-version") || "1.01.0-1";
+  var assetVersion = script.getAttribute("data-asset-version") || "1.01.0-2";
 
   function withVersion(url) {
     try {
@@ -63,6 +63,9 @@
   }
 
   registerOfflineSiteRoot();
+
+  // Load once outside the SPA's replaceable content, including on file:// pages.
+  appendScript({ src: withVersion("angelina.js") });
 
   if (location.protocol === "file:") {
     var bundleUrl = new URL(bundleSrc, script.src).href;

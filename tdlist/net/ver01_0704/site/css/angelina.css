@@ -1,0 +1,49 @@
+/* Only the body of the character is a button. The staff and hair let clicks through. */
+.angelina {
+  --size: clamp(82px, min(22vw, 14vh), 120px);
+  position: fixed;
+  z-index: 20;
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: calc(var(--size) * .2);
+  width: calc(var(--size) * .6);
+  height: calc(var(--size) * .84);
+  border: 0;
+  border-radius: 45%;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  will-change: transform;
+}
+
+.angelina canvas, .angelina span {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+}
+
+.angelina canvas {
+  width: var(--size);
+  bottom: -5%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 2px #0b112b52);
+}
+
+.angelina span:not(:empty) {
+  bottom: calc(100% + .65rem);
+  width: var(--size);
+  padding: .35rem 0;
+  font-size: clamp(11px, 1vw, 14px);
+  font-weight: 600;
+  background: var(--bg-card-solid);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+
+body:has(.angelina) .site-footer { margin-bottom: 4rem; }
+
+@media print {
+  .angelina { display: none; }
+}
