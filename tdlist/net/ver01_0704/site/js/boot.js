@@ -16,7 +16,7 @@
   var moduleSrc = script.getAttribute("data-module");
   var bundleSrc = script.getAttribute("data-bundle") || "site-offline.bundle.js";
   // Bump when shipping reader-visible JS/CSS so Pages visitors skip stale module cache.
-  var assetVersion = script.getAttribute("data-asset-version") || "1.01.0-3";
+  var assetVersion = script.getAttribute("data-asset-version") || "1.01.0-4";
 
   function withVersion(url) {
     try {

@@ -95,7 +95,7 @@ Set-Location ../../..
 
 ## 角色素材
 
-底部人物使用 ArkMates 本地素材库中予愿安洁莉娜的默认模型（`1015_aglna2`）。`site/assets/angelina/` 中的两张 WebP 分别由 Move、Interact 动作逐帧渲染，点击语音取自 `cn_034.mp3`。《明日方舟》相关角色、美术及语音版权归上海鹰角网络科技有限公司等原权利人所有。
+底部人物使用 ArkMates 本地素材库中予愿安洁莉娜的默认模型（`1015_aglna2`）。`site/assets/angelina/` 中的两张 WebP 分别由 Move、Interact 动作逐帧渲染。点击时仅播放招呼动作并显示文字气泡。《明日方舟》相关角色及美术版权归上海鹰角网络科技有限公司等原权利人所有。
 
 ## 版本说明
 

@@ -7,10 +7,6 @@
   const greetFrames = 72, greetDuration = 3833;
   const walk = new Image();
   const greet = new Image();
-  const voice = new Audio();
-  voice.preload = "none";
-  voice.src = new URL("greet.mp3", assets);
-  voice.volume = 0.65;
 
   const button = document.createElement("button");
   button.type = "button";
@@ -94,7 +90,6 @@
     if (greetingStart !== null) return;
     greetingStart = performance.now();
     bubble.textContent = "你好呀，鼠";
-    voice.play().catch(() => {}); // The visual greeting also works with sound blocked.
     resume();
   });
 
