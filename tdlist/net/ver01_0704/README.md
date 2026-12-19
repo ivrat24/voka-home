@@ -7,7 +7,7 @@
 在本目录运行 `python sync/server.py`，用浏览器访问 [本地首页](http://127.0.0.1:8765/index.html)。
 
 - **课程**支持按课程名、笔记标题、标签、摘要或附件名搜索。在 Markdown 工作区中选择笔记，切换编辑、分屏或预览，按 `Ctrl+S` 或 `⌘+S` 保存。笔记与附件在 `site/note_content/`，生成的阅读页在 `site/pages/notes/`。
-- **智能体**的“许愿池”收录数学证明手稿。原始 PDF 存放在 `site/assets/papers/`，在 `site/pages/agent-lab.html` 中按 PDF 生成时间（北京时间）倒序列出版本、阅读与下载链接。
+- **智能体**的“许愿池”分为“计算机”和“数学证明”两个专题。原始 PDF 存放在 `site/assets/papers/`。在 `site/pages/agent-lab.html` 中，各专题按 PDF 生成时间（北京时间）倒序列出手稿版本、阅读与下载链接。
 - **编曲**支持折叠钢琴键盘。选择「发作品」，填写标题并添加一份音频、多份图片或 PDF 曲谱，可以只传音频或只传曲谱。单篇附件合计不超过 50 MB。本地服务将作品和清单写入 `site/content/virtual-arrange/`，同步发布后访客可以播放、预览和下载。双击 HTML 或仅用静态服务时，新增作品保存在当前浏览器中，不会随站点同步。
 - **事件簿**在本地管理待办、备忘、计划、公告和心情贴。读者端展示导出的公告与心情贴。GitHub Pages 会发布 `site/` 下所有受 Git 跟踪的内容。事件簿只跟踪公开说明、更新公告及 `announcements.json` 和 `mood-board.json`。其他原稿由 `.gitignore` 排除，请单独备份。旧提交中已收录的文件仍可通过仓库历史查看。
 

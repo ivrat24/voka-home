@@ -26,6 +26,7 @@
 
 .proofs {
   --inset: clamp(1.1rem, 3vw, 2rem);
+  scroll-margin-top: 1rem;
   padding: 0 var(--inset);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -33,6 +34,8 @@
   backdrop-filter: blur(18px);
   box-shadow: var(--shadow);
 }
+
+.proofs + .proofs { margin-top: 1.25rem; }
 
 .proofs-heading {
   display: flex;
@@ -73,6 +76,8 @@
 [data-theme="light"] .paper { --ink: #7051a7; }
 [data-theme="light"] .paper:nth-of-type(2) { --ink: #aa4f33; }
 [data-theme="light"] .paper:nth-of-type(3) { --ink: #246d83; }
+#computer-science .paper { --ink: #85dec6; }
+[data-theme="light"] #computer-science .paper { --ink: #167260; }
 
 .paper-art {
   width: 5.5rem;
@@ -139,7 +144,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.paper-actions a:hover {
+.paper-actions a:is(:hover, :focus-visible) {
   background: var(--accent);
   color: var(--bg);
 }
